@@ -9,6 +9,7 @@ One **Revision** app with a landing page that lists the available subjects. It w
 | `chemistry/` | Chemistry: 10 Year 9 (KS3) topics and all 28 IGCSE topics (Edexcel International GCSE Chemistry, 4CH1) |
 | `english/` | English Literature: 10 Year 9 (KS3) topics (techniques, poetry, writing about literature, unseen poems, Shakespeare, war poetry, novels, Gothic, drama, context) and 20 IGCSE topics for Edexcel International GCSE English Literature (4ET1): the exam, unseen poetry, comparing poems, all 16 Anthology poems, **Things Fall Apart**, **An Inspector Calls** and **Macbeth** |
 | `englang/` | English Language: 10 Year 9 (KS3) topics (finding information, inference, language in non-fiction, structure, comparing; sentences and punctuation, spelling, writing to persuade, describe and narrate) and 16 IGCSE topics for Edexcel International GCSE English Language A (4EA1): the exam, every Paper 1 reading question, the 10 Anthology non-fiction texts, transactional writing, the Paper 2 essay, the 10 Anthology poems and stories, imaginative writing, and accuracy |
+| `german/` | German: 11 Year 9 (KS3) topics (me and my family, home, school, free time, food, holidays, and five grammar topics) and 20 IGCSE topics for Cambridge IGCSE (9–1) German (7159): the four papers, the five topic areas (everyday activities; personal and social life; the world around us; the world of work; the international world), grammar for top grades, and listening, reading, speaking and writing skills. Grammar and vocabulary **Practice** drills, including 🎧 listening questions, are made up fresh every time |
 | `history/` | History: 16 KS3 topics, with the 20th century first |
 | `latin/` | Latin: 14 Year 9 (KS3) topics following the grammar of *Latin to GCSE*, plus 17 GCSE topics for OCR Latin (J282) – the Language paper (forms, constructions, vocabulary, exam technique) and the set-text skills (style features, the 8- and 10-mark questions, Vergil's Aeneid) |
 | `maths/` | Maths: 21 Year 9 (KS3) topics, plus 30 IGCSE topics for Edexcel International GCSE Maths A (4MA1, Higher) – number, algebra, sequences/functions/graphs/calculus, geometry and vectors, statistics and probability. Each topic has spec codes, notes, endless generated practice with diagrams, flashcards, a quiz, exam questions and key words |
@@ -50,6 +51,8 @@ The site is public. It contains only revision content and no personal informatio
 The 🔊 buttons use the iPad's built-in voices. The default voice is fine, but the enhanced voices sound much more natural:
 
 **Settings → Accessibility → Spoken Content → Voices → English → English (UK)**. Download a voice marked **Enhanced** or **Premium**, e.g. *Serena* or *Daniel*. Then choose it in the app under **⚙️ Settings → Reading voice**.
+
+For **German**, also download a German voice: **Settings → Accessibility → Spoken Content → Voices → German** (e.g. *Anna* Enhanced). The German app reads German words and sentences with it, and English with the English voice; choose it under **⚙️ Settings → German voice** in the German app.
 
 ---
 
@@ -119,6 +122,14 @@ When new content or subjects are added:
 - 📄 **Texts** (the Anthology texts in each topic, with *Test me*), 💬 **Quotes**, 🔍 **Reading** (practice texts with questions and a model answer – written for the app, or out of copyright like *Disabled* and *The Story of an Hour*) and 🧩 **Plan** (pick the best point, evidence and explanation).
 - Writing tasks are in 📝 **Exam Qs**: he writes on paper, then ticks off the checklist of what a top answer includes.
 - Most Anthology texts are still in copyright, so the app quotes them only briefly. The exam prints the text, so he doesn't need to learn quotations by heart – but he should read all twenty texts in his own Anthology.
+
+### Extra in German
+- Abingdon's GCSE is **Cambridge IGCSE (9–1) German (7159)**, from the school's 2025 curriculum booklet. He sits it in 2029, so the app follows the syllabus for 2028–2030: Listening, Reading, Speaking (role play and two conversations) and Writing (a form, 80–90 words, and 130–140 words), 25% each.
+- German in the app is shown in **colour** and read aloud by a **German voice** (English by the English voice), so he hears how every word and sentence sounds.
+- 🎯 **Practice**: verb forms, haben or sein, the perfect, imperfect, future and conditional, der/die/das, cases, adjective endings, word order, plus vocabulary and 🎧 **listening** questions (numbers, times, words) – made up fresh every time.
+- 🔤 **Key words**: the spelling practice is dictation – he hears the German word and types it. «ae», «oe», «ue» and «ss» are accepted for ä, ö, ü and ß, and a missing capital letter is pointed out.
+- 🗣️ **Speaking & writing**: role plays, conversation questions and writing tasks with a model answer and a checklist of what earns marks.
+- There are **no past papers** for German: Cambridge only gives them to schools. His teachers will have them.
 
 ### Past papers (Biology, Chemistry, Physics, Maths, Latin, English Literature and English Language)
 - 🗂️ **Past papers** button on the IGCSE/GCSE topic list: every free past paper and mark scheme from the exam board, newest first (Pearson Edexcel 4BI1, 4CH1, 4PH1 and 4MA1 Higher since 2019; 4ET1 and 4EA1 since 2018; OCR J282 Language since 2021). Papers from the last 12 months are teacher-only, so they appear about a year after the exam.

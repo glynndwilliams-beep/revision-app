@@ -40,6 +40,9 @@ h2 { font-size: 1.1em; }
 h3 { font-size: 1em; }
 p { margin: .5em 0; }
 strong.kw { color: var(--kw); background: var(--kw-bg); padding: 0 .2em; border-radius: 5px; font-weight: 700; }
+/* text in the other language of a language subject (German): «…» in the content */
+.fl { color: var(--accent); font-weight: 600; }
+.src-text .fl, .bigword .fl, .syl .fl { color: inherit; font-weight: inherit; }
 .small { font-size: .85em; color: var(--muted); }
 .center { text-align: center; }
 .hint { color: var(--muted); font-size: .9em; }

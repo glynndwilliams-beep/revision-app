@@ -65,7 +65,9 @@
   const FRAC = /\{([^{}\/]+)\/([^{}]+)\}/g;
   const POW = /\^\{([^{}]+)\}/g; // x^{2/3} = a raised power
   const VEC = /\[\[([^;\]]+);([^\]]+)\]\]/g; // [[3;−2]] = a column vector
-  const fmt = s => esc(s).replace(VEC, '<span class="cv"><span>$1</span><span>$2</span></span>').replace(POW, '<sup>$1</sup>').replace(FRAC, '<span class="frac"><span class="fn">$1</span><span class="fd">$2</span></span>').replace(/\*\*(.+?)\*\*/g, '<strong class="kw">$1</strong>');
+  // «…» marks text in the subject's other language (S.lang, e.g. German): shown in its own style and read by a voice for that language
+  const FL = /«([^«»]+)»/g;
+  const fmt = s => esc(s).replace(FL, (m, x) => `<span class="fl" lang="${S.lang ? S.lang.code : ''}">${x}</span>`).replace(VEC, '<span class="cv"><span>$1</span><span>$2</span></span>').replace(POW, '<sup>$1</sup>').replace(FRAC, '<span class="frac"><span class="fn">$1</span><span class="fd">$2</span></span>').replace(/\*\*(.+?)\*\*/g, '<strong class="kw">$1</strong>');
   const plain = s => String(s == null ? '' : s).replace(/\*\*/g, '').replace(VEC, '($1, $2)').replace(POW, '^($1)').replace(FRAC, '$1/$2');
   const sentence = s => { s = plain(s).trim(); return /[.!?:]$/.test(s) ? s : s + '.'; };
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -123,9 +125,18 @@
     voices: [], btn: null, n: 0,
     init() {
       if (!this.ok) return;
-      const f = () => { this.voices = speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)); };
+      const f = () => {
+        const all = speechSynthesis.getVoices();
+        this.voices = all.filter(v => /^en([-_]|$)/i.test(v.lang));
+        if (S.lang) { const p = S.lang.code.slice(0, 2).toLowerCase(); this.fvoices = all.filter(v => v.lang.slice(0, 2).toLowerCase() === p); }
+      };
       f();
       if ('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged = f;
+    },
+    pickF() { // a voice for the other language: the chosen one, else a local one in the main region (de-DE), else any
+      const v = this.fvoices || [], c = S.lang.code.replace('-', '[-_]');
+      return v.find(x => x.voiceURI === SET.fvoice) || v.find(x => new RegExp(c, 'i').test(x.lang) && x.localService) ||
+        v.find(x => new RegExp(c, 'i').test(x.lang)) || v[0] || null;
     },
     pick() {
       const v = this.voices;
@@ -138,17 +149,23 @@
       const same = btn && this.btn === btn;
       this.stop();
       if (same) return; // second tap = stop
-      // split into sentences, but not at decimal points like 4.2
-      const chunks = (speechText(text).match(/(?:[^.!?;:]|[.!?;:](?=\S))+[.!?;:]*/g) || []).map(x => x.trim()).filter(Boolean);
+      // split into sentences, but not at decimal points like 4.2; «…» parts are read in the subject's other language
+      const sent = t => (t.match(/(?:[^.!?;:]|[.!?;:](?=\S))+[.!?;:]*/g) || []).map(x => x.trim()).filter(x => /[\p{L}\p{N}]/u.test(x));
+      const chunks = [];
+      String(text == null ? '' : text).split(/«([^«»]+)»/).forEach((part, k) => {
+        if (k % 2 && S.lang) sent(plain(part).replace(/[–—]/g, ', ').replace(/[‘’]/g, "'").replace(/[“”„]/g, '"').replace(/[()/]/g, ', ')).forEach(c => chunks.push({ c, f: true }));
+        else sent(speechText(part)).forEach(c => chunks.push({ c, f: false }));
+      });
       if (!chunks.length) return;
       const id = ++this.n;
       this.btn = btn || null;
       if (btn) btn.classList.add('on');
-      const v = this.pick();
-      chunks.forEach((c, i) => {
+      const v = this.pick(), fv = S.lang ? this.pickF() : null;
+      chunks.forEach(({ c, f }, i) => {
         const u = new SpeechSynthesisUtterance(c);
-        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
-        u.rate = rate || SET.rate;
+        if (f) { if (fv) { u.voice = fv; u.lang = fv.lang; } else u.lang = S.lang.code; }
+        else if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+        u.rate = (rate || SET.rate) * (f ? (S.lang.rate || 0.9) : 1);
         if (i === chunks.length - 1) u.onend = () => { if (this.n === id) this.clear(); };
         u.onerror = () => { if (this.n === id) this.clear(); };
         speechSynthesis.speak(u);
@@ -1031,6 +1048,12 @@
   }
 
   /* ---------- key words & spelling ---------- */
+  // in a language subject (S.lang) the key words are in that language: say them with its voice
+  const wSay = w => S.lang ? '«' + w.w + '»' : w.w;
+  const wChunks = w => w.say || (S.lang ? w.syl.split('-').map(x => '«' + x.trim() + '»').join(' ') : w.syl.split('-').join(', '));
+  // spelling check: in German, ae/oe/ue/ss count for ä/ö/ü/ß, and a wrong capital letter is pointed out but not marked wrong
+  const spellNorm = t => { t = t.trim().replace(/\s+/g, ' ').toLowerCase(); return S.lang ? t.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss') : t; };
+  const spellSame = (a, b) => spellNorm(a) === spellNorm(b);
   function sylHTML(w) { return w.syl.split('-').map((x, i) => `<span class="sy sy${i % 2}">${esc(x)}</span>`).join(''); }
   function paneWords(pane, s) {
     touch(s);
@@ -1040,8 +1063,8 @@
       <div class="words">${(s.words || []).map(w => {
         const r = P.words[wid(s, w)];
         return `<div class="word">
-          <div class="wtop"><span class="syl" lang="en-GB">${sylHTML(w)}</span>
-            <span class="wbtns">${sayBtn(w.w, { label: 'Say' })}${sayBtn((w.say || w.syl.split('-').join(', ')), { label: 'Chunks', rate: 0.6 })}</span></div>
+          <div class="wtop"><span class="syl" lang="${S.lang ? S.lang.code : 'en-GB'}">${sylHTML(w)}</span>
+            <span class="wbtns">${sayBtn(wSay(w), { label: 'Say' })}${sayBtn(wChunks(w), { label: 'Chunks', rate: 0.6 })}</span></div>
           <p class="wdef">${fmt(w.def)}</p>
           ${w.tip ? `<p class="wtip"><span aria-hidden="true">💡</span> ${fmt(w.tip)}</p>` : ''}
           ${r ? `<p class="wst ${r.last ? 'ok' : ''}">${r.last ? '✓ Spelled correctly last time' : 'Keep practising this one'}</p>` : ''}
@@ -1072,16 +1095,16 @@
       pane.innerHTML = head + `<div class="spell">
         <p class="step">1. <strong>Look</strong> and <strong>say</strong></p>
         <p class="bigword">${sylHTML(w)}</p>
-        <div class="wbtns center">${sayBtn(w.w, { label: 'Say' })}${sayBtn(w.say || w.syl.split('-').join(', '), { label: 'Chunks', rate: 0.6 })}</div>
+        <div class="wbtns center">${sayBtn(wSay(w), { label: 'Say' })}${sayBtn(wChunks(w), { label: 'Chunks', rate: 0.6 })}</div>
         <p class="wdef">${fmt(w.def)}</p>
         ${w.tip ? `<p class="wtip"><span aria-hidden="true">💡</span> ${fmt(w.tip)}</p>` : ''}
         <button class="btn primary wide" data-act="spellCover">Cover it and write it ✏️</button></div>`;
-      if (autoSay) Speech.say(w.w);
+      if (autoSay) Speech.say(wSay(w));
     } else if (SP.stage === 'write') {
       pane.innerHTML = head + `<div class="spell">
         <p class="step">2. <strong>Cover</strong> and <strong>write</strong></p>
         <p>Say it to yourself in chunks, then type it – or write it on paper.</p>
-        <div class="wbtns center">${sayBtn(w.w, { label: 'Hear it again' })}</div>
+        <div class="wbtns center">${sayBtn(wSay(w), { label: 'Hear it again' })}</div>
         <input id="spin" class="spin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the word" value="${esc(SP.attempt)}">
         <div class="row2"><button class="btn" data-act="spellPaper">I wrote it on paper</button><button class="btn primary" data-act="spellCheck">Check ✓</button></div></div>`;
       const inp = document.getElementById('spin');
@@ -1089,7 +1112,9 @@
       setTimeout(() => inp.focus(), 50);
     } else if (SP.stage === 'check') {
       const typed = SP.attempt.trim();
-      const right = typed.toLowerCase() === w.w.toLowerCase();
+      const right = spellSame(typed, w.w);
+      const capNote = right && S.lang && typed.replace(/\s+/g, ' ') !== w.w && typed.toLowerCase() === w.w.toLowerCase()
+        ? '<p class="small">Check the capital letters: in German every noun starts with a capital.</p>' : '';
       let compare = '';
       if (!right) {
         const keep = diffWord(w.w, typed);
@@ -1104,13 +1129,13 @@
       }
       pane.innerHTML = head + `<div class="spell">
         <p class="step">3. <strong>Check</strong></p>
-        ${right ? `<p class="big ok">✓ Perfect!</p><p class="bigword">${sylHTML(w)}</p>` : compare}
+        ${right ? `<p class="big ok">✓ Perfect!</p><p class="bigword">${sylHTML(w)}</p>${capNote}` : compare}
         <div class="row2">${right ? '' : `<button class="btn" data-act="spellRetry">Try again</button>`}<button class="btn primary" data-act="spellNext">Next word →</button></div></div>`;
     } else if (SP.stage === 'paper') {
       pane.innerHTML = head + `<div class="spell">
         <p class="step">3. <strong>Check</strong> your paper</p>
         <p class="bigword">${sylHTML(w)}</p>
-        <div class="wbtns center">${sayBtn(w.w, { label: 'Say' })}</div>
+        <div class="wbtns center">${sayBtn(wSay(w), { label: 'Say' })}</div>
         <p class="ask">Did you spell it right?</p>
         <div class="row2"><button class="btn again" data-act="spellPaperNo">Not quite</button><button class="btn good" data-act="spellPaperYes">Yes ✓</button></div></div>`;
     }
@@ -1184,7 +1209,12 @@
         <div class="rate-labels"><span>Slower</span><span>Faster</span></div>
         ${vs.length > 1 ? `<label class="lbl" for="voice">Voice</label><select id="voice" data-set="voice"><option value="">Automatic (British English)</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${SET.voice === v.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>` : ''}
         <p>${sayBtn('This is how I will read your notes and questions to you.', { label: 'Test the voice' })}</p>
-        <p class="small">On iPad, nicer voices can be downloaded in Settings → Accessibility → Spoken Content → Voices → English.</p>`
+        <p class="small">On iPad, nicer voices can be downloaded in Settings → Accessibility → Spoken Content → Voices → English.</p>
+        ${S.lang ? (() => { const fv = Speech.fvoices || [], L = S.lang;
+          return (fv.length > 1 ? `<label class="lbl" for="fvoice">${esc(L.name)} voice</label><select id="fvoice" data-set="fvoice"><option value="">Automatic</option>${fv.map(v => `<option value="${esc(v.voiceURI)}" ${SET.fvoice === v.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>` : '') +
+            `<p>${sayBtn(L.test, { label: 'Test the ' + L.name + ' voice' })}</p>` +
+            (fv.length ? '' : `<p class="small">No ${esc(L.name)} voice was found on this device, so ${esc(L.name)} words will sound wrong.</p>`) +
+            `<p class="small">A ${esc(L.name)} voice can be downloaded on iPad in Settings → Accessibility → Spoken Content → Voices → ${esc(L.name)}.</p>`; })() : ''}`
         : `<p>Read aloud isn't available in this browser.</p>`}
       </section>
       <section class="note"><h2>Add to Home Screen</h2>
@@ -1317,7 +1347,7 @@
     },
     spellStart() { const s = BY[location.hash.split('/')[2]]; if (s) spellStart(s); },
     spellCover() { SP.stage = 'write'; SP.attempt = ''; drawSpell(); },
-    spellCheck() { const inp = document.getElementById('spin'); SP.attempt = inp ? inp.value : ''; if (!SP.attempt.trim()) { inp && inp.focus(); return; } SP.stage = 'check'; spellRecord(SP.attempt.trim().toLowerCase() === SP.words[SP.i].w.toLowerCase()); drawSpell(); },
+    spellCheck() { const inp = document.getElementById('spin'); SP.attempt = inp ? inp.value : ''; if (!SP.attempt.trim()) { inp && inp.focus(); return; } SP.stage = 'check'; spellRecord(spellSame(SP.attempt, SP.words[SP.i].w)); drawSpell(); },
     spellPaper() { SP.stage = 'paper'; drawSpell(); },
     spellPaperYes() { spellRecord(true); ACT.spellNext(); },
     spellPaperNo() { spellRecord(false); SP.stage = 'look'; drawSpell(); },
