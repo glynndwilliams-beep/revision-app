@@ -24,15 +24,12 @@ The iPad needs to load the app from a web address once. After that it works offl
 
 ### 1. Put the folder online (once, on this PC)
 
-1. Sign in at **https://github.com**, click **+ → New repository**, name it `revision`, choose **Public** (free GitHub Pages needs a public repository), and leave every "Initialize" box **unticked**. Click **Create repository**.
-2. In PowerShell, in this `Revision` folder, run these two commands (use your own GitHub user name):
-   ```
-   git remote add origin https://github.com/YOUR-USER-NAME/revision.git
-   git push -u origin main
-   ```
-   The first push opens a GitHub sign-in window.
+The repository is **https://github.com/glynndwilliams-beep/revision-app** (this folder pushes to it).
+
+1. Free GitHub Pages needs a **public** repository: on GitHub open the repository → **Settings → General → Danger Zone → Change visibility → Public**.
+2. (Already done.) This folder is linked to the repository and pushed.
 3. On GitHub, open the repository → **Settings → Pages**. Under **Build and deployment** choose **Deploy from a branch**, branch **main**, folder **/ (root)**, then **Save**.
-4. After a minute or two the page shows the address, `https://YOUR-USER-NAME.github.io/revision/`.
+4. After a minute or two the page shows the address, `https://glynndwilliams-beep.github.io/revision-app/`.
 
 The site is public. It contains only revision content and no personal information, and his progress never leaves the iPad. **The exam papers are not in it**: they are Pearson's and OCR's, so they stay on the exam boards' websites (`.gitignore` keeps any downloaded PDFs out of the repository). The app's own viewer fetches each Pearson paper the first time it is opened and keeps a copy **on the iPad only**, so after that it opens offline, at the right page. The **⬇️ Save all these papers on this device** button on each Past papers page saves them all in one go. OCR's website does not allow this, so Latin papers open on OCR's site.
 
