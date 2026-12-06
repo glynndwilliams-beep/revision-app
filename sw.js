@@ -1,7 +1,7 @@
 /* Offline support for the whole Revision app (landing page and every subject).
    Network first, so updates arrive whenever there is internet; the saved copy is used offline.
    When you add or rename a file, add it to FILES and change VERSION. */
-const VERSION = 'rev-v15';
+const VERSION = 'rev-v16';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
   './shared/engine.js', './shared/styles.css', './shared/subjects.js',
@@ -13,6 +13,8 @@ const FILES = [
   './history/content/ks3-1.js', './history/content/ks3-2.js', './history/content/ks3-3.js',
   './english/', './english/index.html', './english/subject.js',
   './english/content/ks3-1.js', './english/content/ks3-2.js', './english/content/gcse-1.js', './english/content/gcse-2.js', './english/content/gcse-3.js', './english/content/gcse-4.js', './english/content/pastpapers.js',
+  './englang/', './englang/index.html', './englang/subject.js',
+  './englang/content/ks3-1.js', './englang/content/ks3-2.js', './englang/content/gcse-1.js', './englang/content/gcse-2.js', './englang/content/gcse-3.js', './englang/content/pastpapers.js',
   './latin/', './latin/index.html', './latin/subject.js',
   './latin/content/ks3-1.js', './latin/content/ks3-2.js', './latin/content/gcse-1.js', './latin/content/gcse-2.js', './latin/content/pastpapers.js',
   './maths/', './maths/index.html', './maths/subject.js',

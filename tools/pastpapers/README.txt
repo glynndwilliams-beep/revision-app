@@ -12,7 +12,8 @@ Files here
                       (topic ids without the "ig-" prefix; "#m6 p12" sets marks and page by hand)
   split.py            splits a paper's text into questions and marks ("Total for Question n = m marks")
   qpages.py           finds the PDF page each question starts on (its number in the left margin)
-  build.py            joins it all and writes <subject>/content/pastpapers.js (Latin's and English's lists are inside build.py)
+  build.py            joins it all and writes <subject>/content/pastpapers.js (Latin's and English Literature's lists are inside build.py;
+                      English Language's text for each series is in build.py, its question pages in englang-pages.json)
 
 To add a new June series (for example June 2026, once it is free to download, about a year later)
   1. Add the new lines to <subject>.txt (paths from the Pearson course materials page, after

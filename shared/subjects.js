@@ -4,6 +4,7 @@ window.SUBJECTS = [
   { id: 'biology', title: 'Biology', icon: '🧬', href: 'biology/', desc: 'Year 9 and IGCSE (Edexcel 4BI1)' },
   { id: 'chemistry', title: 'Chemistry', icon: '⚗️', href: 'chemistry/', desc: 'Year 9 and IGCSE (Edexcel 4CH1)' },
   { id: 'english', title: 'English Literature', icon: '📚', href: 'english/', desc: 'Year 9 and IGCSE (Edexcel 4ET1)' },
+  { id: 'englang', title: 'English Language', icon: '✍️', href: 'englang/', desc: 'Year 9 and IGCSE (Edexcel 4EA1)' },
   { id: 'history', title: 'History', icon: '🏰', href: 'history/', desc: 'Year 9 (Key Stage 3)' },
   { id: 'latin', title: 'Latin', icon: '🏛️', href: 'latin/', desc: 'Year 9 and GCSE (OCR J282)' },
   { id: 'maths', title: 'Maths', icon: '📐', href: 'maths/', desc: 'Year 9 and IGCSE (Edexcel 4MA1)' },

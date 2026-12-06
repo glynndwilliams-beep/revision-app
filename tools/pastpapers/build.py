@@ -14,15 +14,17 @@ IDS = {
  'physics': 'equations motion forces springs momentum moments mains circuits static waves em light sound energy work resources density state gas magnetism electromag induction atoms halflife nuclear universe stars cosmology',
  'maths': 'rounding negatives primes fractions percentages powers ratio expressions equations formulae sequences graphs measures angles area volume pythagoras trig transform probability statistics recurring indices surds sets compound bounds stdform factorise2 algfrac ctsq subject2 proportion simul quadeq simquad inequal2 arith functions graphs2 calculus circles sinecos trig3d sectors solids similar vectors histograms cumfreq probability2',
  'english': 'g-exam g-unseen g-compare g-poems-a g-poems-b g-poems-c g-poems-d g-tfa-plot g-tfa-okonkwo g-tfa-society g-tfa-themes g-aic-plot g-aic-family g-aic-inspector g-aic-themes g-mac-plot g-mac-macbeth g-mac-lady g-mac-themes g-mac-context',
+ 'englang': 'g-exam g-p1-short g-p1-q4 g-p1-q5 g-nf-a g-nf-b g-nf-c g-trans-forms g-trans-skills g-p2-reading g-poems-a g-poems-b g-prose-a g-prose-b g-imaginative g-spag',
  'latin': 'g-nouns45 g-adj g-pronouns g-passive g-deponent g-participles g-ablabs g-subj g-purpose g-result g-indstat g-cases g-vocab g-exam g-style g-aeneid g-settext',
 }
-PREFIX = {'biology': 'ig-', 'chemistry': 'ig-', 'physics': 'ig-', 'maths': '', 'latin': '', 'english': ''}
+PREFIX = {'biology': 'ig-', 'chemistry': 'ig-', 'physics': 'ig-', 'maths': '', 'latin': '', 'english': '', 'englang': ''}
 META = {
  'biology': ('Pearson Edexcel International GCSE Biology (4BI1)', 'https://qualifications.pearson.com/en/qualifications/edexcel-international-gcses/international-gcse-biology-2017.coursematerials.html'),
  'chemistry': ('Pearson Edexcel International GCSE Chemistry (4CH1)', 'https://qualifications.pearson.com/en/qualifications/edexcel-international-gcses/international-gcse-chemistry-2017.coursematerials.html'),
  'physics': ('Pearson Edexcel International GCSE Physics (4PH1)', 'https://qualifications.pearson.com/en/qualifications/edexcel-international-gcses/international-gcse-physics-2017.coursematerials.html'),
  'maths': ('Pearson Edexcel International GCSE Mathematics A (4MA1), Higher tier', 'https://qualifications.pearson.com/en/qualifications/edexcel-international-gcses/international-gcse-mathematics-a-2016.coursematerials.html'),
  'english': ('Pearson Edexcel International GCSE English Literature (4ET1)', 'https://qualifications.pearson.com/en/qualifications/edexcel-international-gcses/international-gcse-english-literature-2016.coursematerials.html'),
+ 'englang': ('Pearson Edexcel International GCSE English Language A (4EA1)', 'https://qualifications.pearson.com/en/qualifications/edexcel-international-gcses/international-gcse-english-language-a-2016.coursematerials.html'),
  'latin': ('OCR GCSE Latin (J282), Paper 1: Language', 'https://www.ocr.org.uk/qualifications/gcse/latin-j282-from-2016/assessment/'),
 }
 
@@ -49,6 +51,8 @@ def build(subj):
         papers, entries = latin()
     elif subj == 'english':
         papers, entries = papers_for(subj), english()
+    elif subj == 'englang':
+        papers, entries = papers_for(subj), englang()
     else:
         papers = papers_for(subj)
         entries = []
@@ -79,13 +83,13 @@ def build(subj):
     for v in qs.values(): v.sort(key=lambda e: e[0][:7], reverse=True)  # newest series first, question order kept
     name, source = META[subj]
     data = {
-        'part': 'gcse' if subj in ('latin', 'english') else 'igcse',
+        'part': 'gcse' if subj in ('latin', 'english', 'englang') else 'igcse',
         'name': name, 'source': source,
         'base': 'https://www.ocr.org.uk/Images/' if subj == 'latin' else 'https://qualifications.pearson.com/content/dam/pdf/',
         'papers': papers, 'qs': qs,
     }
     js = ('/* Past papers: links to the official question papers and mark schemes (they are not copied into the app),\n'
-          '   and which past-paper questions go with each topic. Built from the June papers, 2019 to 2025. */\n'
+          '   and which past-paper questions go with each topic. */\n'
           'window.SUBJECT.pastPapers = ' + json.dumps(data, separators=(',', ':')) + ';\n')
     js = js.replace('],[', '],\n[')
     open(os.path.join(APP, subj, 'content', 'pastpapers.js'), 'w', encoding='utf-8', newline='\n').write(js)
@@ -127,6 +131,38 @@ def english():
         out += [(f'{yr}-06-{paper}', str(q), m, p, t) for q, m, p, t in qs]
     return out
 
+def englang():
+    """Every series since June 2018. Pages come from englang-pages.json (question start pages read from the PDFs).
+    Paper 1: Q1-3 on the unseen Text One, Q4 on the Anthology Text Two, Q5 compares them, Q6/7 transactional writing.
+    Paper 2: Q1 the Anthology poem or story, Q2-4 imaginative writing (choose one)."""
+    pages = json.load(open(os.path.join(HERE, 'englang-pages.json')))
+    NF = {'hawk': 'g-nf-c', 'bhutan': 'g-nf-c', 'polo': 'g-nf-c', 'explorers': 'g-nf-b', '127': 'g-nf-b',
+          'single': 'g-nf-a', 'dyslexic': 'g-nf-a', 'cinderella': 'g-nf-a'}
+    P2 = {'hour': 'g-prose-a', 'necklace': 'g-prose-a', 'whistle': 'g-prose-b', 'cigarettes': 'g-prose-b', 'night': 'g-prose-b',
+          'disabled': 'g-poems-a', 'outout': 'g-poems-a', 'sarajevo': 'g-poems-a', 'unknown': 'g-poems-b', 'rise': 'g-poems-b'}
+    text1 = {'2018-06': 'hawk', '2019-06': 'explorers', '2020-01': '127', '2020-11': 'single', '2021-06': 'bhutan',
+             '2021-11': 'explorers', '2022-01': 'dyslexic', '2022-06': 'cinderella', '2023-01': 'hawk', '2023-11': '127',
+             '2024-06': 'polo', '2024-11': 'single', '2025-06': 'dyslexic', '2025-11': 'bhutan'}  # 2019-01 is a scan
+    text2 = {'2018-06': 'hour', '2019-01': 'rise', '2019-06': 'whistle', '2020-01': 'sarajevo', '2020-11': 'cigarettes',
+             '2021-06': 'night', '2021-11': 'rise', '2022-01': 'disabled', '2022-06': 'unknown', '2023-01': 'necklace',
+             '2023-06': 'outout', '2023-11': 'hour', '2024-06': 'unknown', '2024-11': 'necklace', '2025-06': 'disabled',
+             '2025-11': 'night'}
+    out = []
+    for p in papers_for('englang'):
+        key, series = p[0], p[0][:7]
+        pg = pages.get(key, [{}, {}])[0]
+        page = lambda q: pg.get(str(q), 1)
+        if key.endswith('-1'):
+            nf = [NF[text1[series]]] if series in text1 else []
+            out += [(key, '1–3', 11, page(1), ['g-p1-short']),
+                    (key, '4', 12, page(4), ['g-p1-q4'] + nf),
+                    (key, '5', 22, page(5), ['g-p1-q5'] + nf),
+                    (key, '6 or 7', 45, page(6), ['g-trans-forms', 'g-trans-skills', 'g-spag'])]
+        else:
+            out += [(key, '1', 30, page(1), ['g-p2-reading', P2[text2[series]]]),
+                    (key, '2, 3 or 4', 30, page(2), ['g-imaginative', 'g-spag'])]
+    return out
+
 def latin():
     sets = [  # id, series, qp, ms, translation q, last comprehension q, translation page
         ('753346', '753430', 'June 2025', 19, 10, 2025, ['g-result', 'g-adj']),
@@ -152,5 +188,5 @@ def latin():
     return papers, entries
 
 if __name__ == '__main__':
-    for s in sys.argv[1:] or ['biology', 'chemistry', 'physics', 'maths', 'latin', 'english']:
+    for s in sys.argv[1:] or ['biology', 'chemistry', 'physics', 'maths', 'latin', 'english', 'englang']:
         build(s)
