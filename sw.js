@@ -1,12 +1,10 @@
 /* Offline support for the whole Revision app (landing page and every subject).
    Network first, so updates arrive whenever there is internet; the saved copy is used offline.
    When you add or rename a file, add it to FILES and change VERSION. */
-const VERSION = 'rev-v14';
-const PAPERS = 'rev-papers';  // past papers saved by shared/paper.html: kept when VERSION changes
+const VERSION = 'rev-v15';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
   './shared/engine.js', './shared/styles.css', './shared/subjects.js',
-  './shared/paper.html', './shared/pdfjs/pdf.mjs', './shared/pdfjs/pdf.worker.mjs',
   './chemistry/', './chemistry/index.html', './chemistry/subject.js', './chemistry/icon-180.png',
   './chemistry/content/ks3-1.js', './chemistry/content/ks3-2.js',
   './chemistry/content/igcse-diagrams.js', './chemistry/content/igcse-1.js', './chemistry/content/igcse-2.js', './chemistry/content/igcse-3.js', './chemistry/content/pastpapers.js',
@@ -30,7 +28,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== PAPERS).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

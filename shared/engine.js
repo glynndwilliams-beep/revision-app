@@ -784,19 +784,15 @@
   }
 
   /* ---------- past papers ---------- */
-  // The papers stay on the exam board's website and are never copied into the app. Pearson's server lets the app
-  // fetch them, so they open in the app's own viewer (shared/paper.html), at the right page, and are then kept on
-  // this device for offline use (cache "rev-papers"). OCR's server does not allow that, so Latin papers open on OCR's site.
+  // The papers stay on the exam board's website: the app links to them (at the question's page) and remembers which
+  // questions are done. (Browsers can't fetch Pearson's or OCR's PDFs from another site, so they can't be shown or saved in the app.)
   const ppUrl = f => f ? (/^https?:/.test(f) ? f : PPX.base + f) : '';
-  const ppInApp = f => /^https:\/\/qualifications\.pearson\.com\//.test(ppUrl(f));
-  const ppHref = (f, page, title) => ppInApp(f)
-    ? `href="${esc('../shared/paper.html?' + new URLSearchParams({ u: ppUrl(f), p: page || 1, t: title, tint: SET.tint }))}"`
-    : `href="${esc(ppUrl(f) + (page ? '#page=' + page : ''))}" target="_blank" rel="noopener"`;
+  const ppHref = (f, page) => `href="${esc(ppUrl(f) + (page > 1 ? '#page=' + page : ''))}" target="_blank" rel="noopener"`;
   const ppKey = e => e[0] + '|' + e[1];
   function ppDoneCount(list) { return list.filter(e => P.past[ppKey(e)]).length; }
   function panePast(pane, s) {
     touch(s);
-    const hint = 'These are real exam questions on this topic from past papers. Open the question paper and find the question on the page shown. Answer it on paper, then open the mark scheme and mark it. Tick the question when you have done it. You need the internet the first time you open a paper.';
+    const hint = 'These are real exam questions on this topic from past papers. Open the question paper and find the question on the page shown. Answer it on paper, then open the mark scheme and mark it. Tick the question when you have done it. You need the internet to open the papers.';
     const groups = [];
     s.pastq.forEach(e => { const g = groups[groups.length - 1]; if (g && g.id === e[0]) g.items.push(e); else groups.push({ id: e[0], items: [e] }); });
     pane.innerHTML = `<div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>
@@ -806,11 +802,11 @@
         return `<section class="pp">
           <div class="pp-h"><h2>${esc(p[1])} · ${esc(p[2])}</h2>${sayBtn(p[1] + ', ' + p[2] + '. ' + g.items.map(e => 'Question ' + e[1] + ', page ' + e[3]).join('. '))}</div>
           <ul class="pp-qs">${g.items.map(e => `<li><label class="chk"><input type="checkbox" data-pp="${esc(ppKey(e))}"${P.past[ppKey(e)] ? ' checked' : ''}><span><strong>Question ${esc(e[1])}</strong>${e[2] ? ` · ${e[2]} marks` : ''} · page ${e[3]}</span></label>
-            <a class="btn small" ${ppHref(p[3], e[3], p[1] + ' · ' + p[2] + ' · Question ' + e[1])}>Open</a></li>`).join('')}</ul>
-          <div class="pp-links"><a class="btn" ${ppHref(p[3], 1, p[1] + ' · ' + p[2] + ' · Questions')}>📄 Question paper</a>${p[4] ? `<a class="btn" ${ppHref(p[4], 1, p[1] + ' · ' + p[2] + ' · Mark scheme')}>✅ Mark scheme</a>` : ''}</div>
+            <a class="btn small" ${ppHref(p[3], e[3])}>Open ↗</a></li>`).join('')}</ul>
+          <div class="pp-links"><a class="btn" ${ppHref(p[3], 1)}>📄 Question paper</a>${p[4] ? `<a class="btn" ${ppHref(p[4], 1)}>✅ Mark scheme</a>` : ''}</div>
         </section>`;
       }).join('') +
-      `<p class="small">Papers © ${esc(PPX.name.split(' ')[0] === 'OCR' ? 'OCR' : 'Pearson Education')}. ${ppInApp(PPX.papers[0][3]) ? 'They come from the exam board’s website the first time you open them, then stay saved on this device.' : 'They open on the exam board’s own website.'} <a href="#/papers">See every past paper</a></p>` + nextTab(s, 'past');
+      `<p class="small">Papers © ${esc(PPX.name.split(' ')[0] === 'OCR' ? 'OCR' : 'Pearson Education')}. They open on the exam board's own website. <a href="#/papers">See every past paper</a></p>` + nextTab(s, 'past');
   }
   function viewPapers() {
     const hint = 'Every past paper and mark scheme the exam board has made free to download, newest first. The ticks show how many questions from each paper you have done in the topic Past papers tabs.';
@@ -822,13 +818,11 @@
       <div class="sec-h"><span class="sec-h-icon" aria-hidden="true">🗂️</span><h1>Past papers</h1>${sayBtn('Past papers')}</div>
       <main class="pane"><div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>
       <p class="small">${esc(PPX.name)}</p>
-      ${ppInApp(PPX.papers[0][3]) ? `<div class="pp-save"><button class="btn" data-act="ppSaveAll">⬇️ Save all these papers on this device</button> <span class="small" role="status" id="ppSaveMsg"></span>
-        <p class="small">Then they all open without the internet. They use about ${Math.round(PPX.papers.length * 2 * 0.6)} MB of space.</p></div>` : ''}
       ${series.map(g => `<section class="pp"><div class="pp-h"><h2>${esc(g.name)}</h2></div>
         ${g.papers.map(p => {
           const qs = Object.values(tagged[p[0]] || {});
           return `<div class="pp-row"><span class="pp-name">${esc(p[2])}${qs.length ? ` <small>${ppDoneCount(qs)} of ${qs.length} questions done</small>` : ''}</span>
-            <span class="pp-links"><a class="btn" ${ppHref(p[3], 1, p[1] + ' · ' + p[2] + ' · Questions')}>📄 Questions</a>${p[4] ? `<a class="btn" ${ppHref(p[4], 1, p[1] + ' · ' + p[2] + ' · Mark scheme')}>✅ Mark scheme</a>` : ''}</span></div>`;
+            <span class="pp-links"><a class="btn" ${ppHref(p[3], 1)}>📄 Questions</a>${p[4] ? `<a class="btn" ${ppHref(p[4], 1)}>✅ Mark scheme</a>` : ''}</span></div>`;
         }).join('')}</section>`).join('')}
       <p class="small">The June papers from 2019 onwards are also split up by topic: open a topic and choose the Past papers tab. Papers from the last 12 months are only given to teachers, so they are not here yet. <a href="${esc(PPX.source)}" target="_blank" rel="noopener">Exam board website ↗</a></p>
       </main>`;
@@ -1268,17 +1262,6 @@
       m.sel = null; m.selSide = null;
       if (m.done.length === QS.items[QS.i].q.pairs.length) recordQ(m.miss === 0);
       drawQ();
-    },
-    async ppSaveAll(btn) {
-      const msg = document.getElementById('ppSaveMsg'); if (!('caches' in window)) { msg.textContent = 'This browser cannot save papers.'; return; }
-      const urls = [].concat(...PPX.papers.map(p => [p[3], p[4]])).filter(f => f && ppInApp(f)).map(ppUrl);
-      btn.disabled = true; const c = await caches.open('rev-papers'); let done = 0, bad = 0;
-      for (const u of urls) {
-        try { if (!(await c.match(u))) { const r = await fetch(u, { mode: 'cors' }); if (!r.ok) throw 0; await c.put(u, r); } done++; } catch (e) { bad++; }
-        msg.textContent = `Saved ${done} of ${urls.length}…`;
-      }
-      msg.textContent = bad ? `Saved ${done} of ${urls.length}. ${bad} could not be saved – check the internet and try again.` : `✓ All ${done} saved on this device.`;
-      btn.disabled = false;
     },
     nextQ() { QS.i++; QS.answered = false; QS.opts = null; QS.m = null; QS.picked = null; drawQ(); window.scrollTo(0, 0); },
     quizAgain() { const p = QS.pane; if (QS.rebuild) QS.rebuild(); else paneQuiz(p, QS.single, QS.single ? null : QS.secs); window.scrollTo(0, 0); },
