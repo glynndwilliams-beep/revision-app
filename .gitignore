@@ -1,0 +1,7 @@
+# Local helpers, not part of the website
+.claude/
+__pycache__/
+# Downloaded exam papers and their text (copyright: never publish these)
+tools/pastpapers/pdf/
+tools/pastpapers/txt/
+*.pdf

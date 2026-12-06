@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Revision</title>
+  <meta name="theme-color" content="#FBF5E6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Revision">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-180.png">
+  <link rel="stylesheet" href="shared/styles.css">
+</head>
+<body data-tint="cream" data-font="verdana">
+  <div id="app"><p style="padding:2em;text-align:center">Loading…</p></div>
+  <script src="shared/subjects.js"></script>
+  <script>
+  (function () {
+    var load = function (k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+    var set = load('revise.settings.v1'), sum = load('revise.summary');
+    var sizes = [17, 19, 21, 24, 27];
+    document.body.dataset.tint = set.tint || 'cream';
+    document.body.dataset.font = set.font || 'verdana';
+    var r = document.documentElement.style;
+    r.setProperty('--fs', sizes[set.size == null ? 2 : set.size] + 'px');
+    if (set.spacing === 0) { r.setProperty('--lh', '1.55'); r.setProperty('--ls', '.01em'); r.setProperty('--ws', '.04em'); }
+
+    var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var ago = function (t) {
+      if (!t) return '';
+      var d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+      return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+    };
+    var hour = new Date().getHours();
+    var hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+
+    document.getElementById('app').innerHTML =
+      '<header class="top"><div class="brand"><span class="logo" aria-hidden="true">📚</span><h1>Revision</h1></div></header>' +
+      '<div class="intro"><p>' + hello + '! Pick a subject to revise.</p></div>' +
+      '<div class="grid subjects">' + window.SUBJECTS.map(function (s) {
+        var p = sum[s.id];
+        var line = p && p.started ? p.started + ' of ' + p.total + ' topics started · last revised ' + ago(p.last) : 'Not started yet';
+        var w = p && p.total ? Math.round(p.started / p.total * 100) : 0;
+        return '<a class="sec subject" href="' + esc(s.href) + '"><span class="sec-icon" aria-hidden="true">' + s.icon + '</span><span class="sec-body">' +
+          '<span class="sec-title">' + esc(s.title) + '</span><span class="sec-num">' + esc(s.desc) + '</span>' +
+          '<span class="meter" aria-hidden="true"><span style="width:' + w + '%"></span></span><span class="lvl">' + esc(line) + '</span></span></a>';
+      }).join('') + '</div>';
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function () {});
+  })();
+  </script>
+</body>
+</html>

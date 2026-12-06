@@ -1,0 +1,117 @@
+2019-2P Q1: universe stars
+2019-2P Q2: induction
+2019-2P Q3: sound waves
+2019-2P Q4: atoms
+2019-2P Q5: waves
+2019-2P Q6: state
+2019-2P Q7: cosmology
+2019-2P Q8: moments
+2019-2P Q9: density state
+2021-1P Q1: stars universe
+2021-1P Q2: magnetism
+2021-1P Q3: nuclear
+2021-1P Q4: motion
+2021-1P Q5: circuits
+2021-1P Q6: energy
+2021-1P Q7: atoms halflife
+2021-1P Q8: induction magnetism
+2021-1P Q9: forces motion
+2021-1P Q10: density
+2021-1P Q11: light
+2021-2P Q1: stars
+2021-2P Q2: sound
+2021-2P Q3: static
+2021-2P Q4: sound induction
+2021-2P Q5: state
+2021-2P Q6: nuclear resources
+2021-2P Q7: momentum
+2022-1P Q1: universe
+2022-1P Q2: atoms
+2022-1P Q3: sound waves
+2022-1P Q4: universe
+2022-1P Q5: atoms halflife
+2022-1P Q6: forces
+2022-1P Q7: circuits mains
+2022-1P Q8: energy work
+2022-1P Q9: density
+2022-1P Q10: work
+2022-1P Q11: motion
+2022-1P Q12: electromag
+2022-2P Q1: mains work
+2022-2P Q2: momentum
+2022-2P Q3: induction circuits
+2022-2P Q4: sound
+2022-2P Q5: nuclear atoms
+2022-2P Q6: cosmology
+2022-2P Q7: state
+2023-1P Q1: halflife atoms
+2023-1P Q2: circuits
+2023-1P Q3: mains
+2023-1P Q4: em waves
+2023-1P Q5: density
+2023-1P Q6: em
+2023-1P Q7: electromag work energy
+2023-1P Q8: energy
+2023-1P Q9: density motion
+2023-1P Q10: motion
+2023-1P Q11: circuits
+2023-1P Q12: induction electromag
+2023-2P Q1: moments
+2023-2P Q2: state
+2023-2P Q3: static circuits
+2023-2P Q4: momentum
+2023-2P Q5: nuclear
+2023-2P Q6: induction resources
+2023-2P Q7: light
+2023-2P Q8: state
+2024-1P Q1: universe
+2024-1P Q2: atoms
+2024-1P Q3: em
+2024-1P Q4: stars
+2024-1P Q5: springs forces
+2024-1P Q6: magnetism
+2024-1P Q7: mains circuits
+2024-1P Q8: light
+2024-1P Q9: gas density
+2024-1P Q10: springs
+2024-1P Q11: circuits
+2024-1P Q12: motion forces
+2024-2P Q1: stars
+2024-2P Q2: moments
+2024-2P Q3: energy
+2024-2P Q4: static
+2024-2P Q5: sound
+2024-2P Q6: electromag
+2024-2P Q7: resources
+2024-2P Q8: state
+2025-1P Q1: motion
+2025-1P Q2: universe
+2025-1P Q3: circuits
+2025-1P Q4: nuclear
+2025-1P Q5: electromag
+2025-1P Q6: work
+2025-1P Q7: density gas
+2025-1P Q8: waves
+2025-1P Q9: halflife atoms
+2025-1P Q10: electromag
+2025-1P Q11: circuits
+2025-2P Q1: density
+2025-2P Q2: sound
+2025-2P Q3: resources energy
+2025-2P Q4: moments springs
+2025-2P Q5: static
+2025-2P Q6: atoms halflife
+2025-2P Q7: induction
+2025-2P Q8: cosmology
+2019-1P Q1: em  #m5 p4
+2019-1P Q2: magnetism  #m6 p6
+2019-1P Q3: halflife atoms  #m4 p8
+2019-1P Q4: motion  #m12 p10
+2019-1P Q5: springs energy  #m5 p12
+2019-1P Q6: circuits work  #m12 p14
+2019-1P Q7: light  #m14 p17
+2019-1P Q8: forces motion  #m12 p20
+2019-1P Q9: nuclear atoms  #m12 p22
+2019-1P Q10: circuits electromag  #m11 p25
+2019-1P Q11: density gas  #m10 p28
+2019-1P Q12: work energy  #m7 p30

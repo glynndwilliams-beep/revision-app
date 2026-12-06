@@ -1,0 +1,148 @@
+# Revision app
+
+One **Revision** app with a landing page that lists the available subjects. It works offline and is added to the iPad Home Screen as a single icon. No App Store, accounts or tracking. Progress is saved only on the iPad.
+
+| Folder / file | What it is |
+|---|---|
+| `index.html` | The landing page. It shows only the subjects listed in `shared/subjects.js`, with progress for each |
+| `biology/` | Biology: 10 Year 9 (KS3) topics and 25 IGCSE topics covering the whole Edexcel International GCSE Biology (4BI1) specification |
+| `chemistry/` | Chemistry: 10 Year 9 (KS3) topics and all 28 IGCSE topics (Edexcel International GCSE Chemistry, 4CH1) |
+| `english/` | English Literature: 10 Year 9 (KS3) topics (techniques, poetry, writing about literature, unseen poems, Shakespeare, war poetry, novels, Gothic, drama, context) and 20 IGCSE topics for Edexcel International GCSE English Literature (4ET1): the exam, unseen poetry, comparing poems, all 16 Anthology poems, **Things Fall Apart**, **An Inspector Calls** and **Macbeth** |
+| `history/` | History: 16 KS3 topics, with the 20th century first |
+| `latin/` | Latin: 14 Year 9 (KS3) topics following the grammar of *Latin to GCSE*, plus 17 GCSE topics for OCR Latin (J282) – the Language paper (forms, constructions, vocabulary, exam technique) and the set-text skills (style features, the 8- and 10-mark questions, Vergil's Aeneid) |
+| `maths/` | Maths: 21 Year 9 (KS3) topics, plus 30 IGCSE topics for Edexcel International GCSE Maths A (4MA1, Higher) – number, algebra, sequences/functions/graphs/calculus, geometry and vectors, statistics and probability. Each topic has spec codes, notes, endless generated practice with diagrams, flashcards, a quiz, exam questions and key words |
+| `physics/` | Physics: 11 Year 9 (KS3) topics, plus 28 IGCSE topics for Edexcel International GCSE Physics (4PH1), starting with **Equations to learn** (there is no equation sheet in the exam). Paper 2-only content and practicals are labelled. Most topics have **Practice** calculations made up fresh every time, with units |
+| `*/content/` | Each subject's topic content (notes, flashcards, quizzes and so on) |
+| `shared/` | The engine and styles every subject uses, plus `subjects.js` (the list of subjects on the landing page) |
+| `sw.js` | Offline support for the whole app |
+
+---
+
+## Getting it onto the iPad
+
+The iPad needs to load the app from a web address once. After that it works offline. The app is hosted free on **GitHub Pages**. This folder is already a git repository with everything committed, ready to upload.
+
+### 1. Put the folder online (once, on this PC)
+
+1. Sign in at **https://github.com**, click **+ → New repository**, name it `revision`, choose **Public** (free GitHub Pages needs a public repository), and leave every "Initialize" box **unticked**. Click **Create repository**.
+2. In PowerShell, in this `Revision` folder, run these two commands (use your own GitHub user name):
+   ```
+   git remote add origin https://github.com/YOUR-USER-NAME/revision.git
+   git push -u origin main
+   ```
+   The first push opens a GitHub sign-in window.
+3. On GitHub, open the repository → **Settings → Pages**. Under **Build and deployment** choose **Deploy from a branch**, branch **main**, folder **/ (root)**, then **Save**.
+4. After a minute or two the page shows the address, `https://YOUR-USER-NAME.github.io/revision/`.
+
+The site is public. It contains only revision content and no personal information, and his progress never leaves the iPad. **The exam papers are not in it**: they are Pearson's and OCR's, so they stay on the exam boards' websites (`.gitignore` keeps any downloaded PDFs out of the repository). The app's own viewer fetches each Pearson paper the first time it is opened and keeps a copy **on the iPad only**, so after that it opens offline, at the right page. The **⬇️ Save all these papers on this device** button on each Past papers page saves them all in one go. OCR's website does not allow this, so Latin papers open on OCR's site.
+
+(Netlify Drop also works: drag the folder onto https://app.netlify.com/drop.)
+
+### 2. Add Revision to his Home Screen (on the iPad)
+
+1. Open **Safari**. It has to be Safari, not Chrome.
+2. Go to your web address (the main address – not `/chemistry/`).
+3. Tap the **Share** button (the square with an arrow pointing up), then **Add to Home Screen**, then **Add**.
+4. From now on, always open it **from the Revision icon**. It opens full-screen on the subject list, and works without Wi-Fi.
+
+> **Important:** on iPad, the Home Screen app keeps its own progress, separate from Safari. If he sometimes uses the icon and sometimes a Safari tab, his progress will be split between the two. Stick to the icon.
+
+### 3. Make the read-aloud voice sound better (recommended)
+
+The 🔊 buttons use the iPad's built-in voices. The default voice is fine, but the enhanced voices sound much more natural:
+
+**Settings → Accessibility → Spoken Content → Voices → English → English (UK)**. Download a voice marked **Enhanced** or **Premium**, e.g. *Serena* or *Daniel*. Then choose it in the app under **⚙️ Settings → Reading voice**.
+
+---
+
+## Updating it later
+
+When new content or subjects are added:
+
+1. In PowerShell, in this `Revision` folder:
+   ```
+   git add -A
+   git commit -m "Update"
+   git push
+   ```
+   GitHub Pages republishes the site within a minute or two.
+2. The next time the iPad opens the app with internet, it picks up the new version automatically. His progress is kept.
+
+---
+
+## Using it
+
+- **Landing page**: one card per subject, showing how many topics he has started and when he last revised. Only subjects that are ready are shown.
+- **Inside a subject**: tap **‹ All subjects** to go back to the landing page. Settings (tints, text size, voice) are shared by all subjects.
+- **Topics** show a progress bar and a level (Not started → Started → Getting there → Strong).
+
+### Activities in every subject
+- 📖 **Notes**: short cards, with diagrams in Chemistry. Every card has a 🔊 read-aloud button.
+- 🃏 **Flashcards**: tap *Show answer*, then *Got it* or *Not yet*. Cards he doesn't know come back sooner, and known cards come back after 1, 3, 7 and 14 days.
+- ✅ **Quiz**: tap-to-answer questions (multiple choice, true/false, matching). There's an explanation after every answer, and questions he got wrong last time come up first.
+- 🔤 **Key words**: tricky spellings broken into coloured chunks, with *Say* and *Chunks* audio. *Spelling practice* uses Look → Say → Cover → Write → Check.
+- 🔀 **Mix topics together**: tick the topics on his exam list, then do a mixed quiz, mixed flashcards or (in History) a mixed timeline.
+
+### Extra in Chemistry
+- 📝 **Exam Qs**: GCSE-style questions with a mark scheme he ticks off.
+- **IGCSE topics** use the Edexcel 4CH1 specification's codes. Purple **Paper 2** labels mark content examined only on Paper 2. Whole topics that are Paper 2 only: 1(h), 1(i), 2(e), 4(e), 4(f) and 4(g). Orange **Practical** labels mark required practicals.
+
+### Extra in Biology
+- 📝 **Exam Qs** with mark schemes, as in Chemistry.
+- **IGCSE topics** use the Edexcel 4BI1 specification's codes. Some large sub-topics are split into two or three sections that share a code (e.g. three 2(h) Transport sections). Purple **Paper 2** labels mark the specification's "B" statements; **5(d) Cloning** is Paper 2 only. Orange **Practical** labels mark required practicals.
+
+### Extra in History
+- 👥 **People**: the key people for the topic, with a *Test me on these people* quiz.
+- 🗓️ **Timeline**: the key events in date order, plus a *Put events in order* game.
+- 📜 **Sources**: real historical sources (described or briefly quoted) with questions about content, origin and purpose, plus a model answer. Sources marked "written for this app" are summaries written to practise skills, not genuine documents.
+- ✍️ **Essays**: an essay planner for "Explain why…" and "How far do you agree…" questions. He builds each paragraph by tapping the best **Point**, **Evidence** and **Explanation**, then sees a model answer and writes it out on paper.
+
+### Extra in Latin
+- 🎯 **Practice**: grammar drills **made up fresh every time** from a built-in Latin grammar: "Which case is *puellarum*?", "What does *portabant* mean?", "Which form of *bonus* agrees with *regem*?", passives, deponents, participles, subjunctives, indirect statement, vocabulary and derivations. Tap-to-answer, with a hint and then the full explanation.
+- 📝 **Exam Qs**: OCR-style translation, comprehension, grammar and English-to-Latin questions with mark schemes, plus 8-mark and 10-mark literature questions.
+- Abingdon's GCSE Latin is **OCR J282**: Language (01), a Prose set text (03) and a Verse set text (05, usually Vergil's Aeneid). The set texts change from year to year, so the literature topics teach the skills and the Aeneid background rather than one particular passage. The vocabulary drills cover common words – the full OCR Defined Vocabulary List from school is the master list.
+- Latin is written without long marks (macrons), as on the OCR papers. The 🔊 buttons read Latin with the English voice, so the pronunciation of Latin words is only approximate.
+
+### Extra in Maths
+- 🧮 **Practice**: questions that are **made up fresh every time**, so he can practise as much as he likes. He types the answer on a big on-screen keypad (no iPad keyboard popping up). A wrong answer gets a gentle "have another go" and a hint; a second wrong answer shows the full worked method. Each round is 10 questions, and he can practise one skill or all the skills in a topic. Answers that are right but not finished (such as 6/8 instead of 3/4, or 4(2x − 3) when asked to expand) get a nudge rather than a cross. In IGCSE practice the keypad also has √ and π, and surds must be fully simplified (6√2, not √72).
+- Diagrams (angles, shapes, graphs, triangles) are drawn fresh for each question.
+- 📝 **Exam Qs** with mark schemes, and the **Mix topics together** page also offers **Mixed practice** across topics.
+- Abingdon's GCSE Maths is Edexcel International GCSE (4MA1). These topics follow the Year 9 Key Stage 3 curriculum, which leads into it. Have paper, a pencil and a calculator handy.
+
+### Extra in English Literature
+- Abingdon's GCSE is **Edexcel International GCSE English Literature (4ET1)**: Paper 1 (unseen poem, comparing two Anthology poems, *Things Fall Apart* – closed book) and Paper 2 (*An Inspector Calls* and *Macbeth* – open book), from the school's 2025 curriculum booklet and the August 2025 specification.
+- 💬 **Quotes**: short key quotations with who says them and why they matter, and a *Test me* button (fill the gap, or who says it?). Especially important for *Things Fall Apart*, which is closed book.
+- 🎭 **Characters** (in poem topics, **Poems**), 🧭 **Plot** (put the events in story order), 🔍 **Extracts** (full passages from Macbeth and out-of-copyright poems, with questions and a model answer) and ✍️ **Essays** (an essay planner: pick the best point, quotation and analysis).
+- 📝 **Exam Qs** include full essay questions. Essays are marked in levels, so for those he ticks the ideas he covered rather than counting marks.
+- *An Inspector Calls*, *Things Fall Apart* and most of the modern poems are still in copyright, so the app quotes them only briefly – he needs his own copies. In the exam the Anthology poems are printed in a booklet, and the two plays are open book.
+
+### Past papers (Biology, Chemistry, Physics, Maths, Latin and English Literature)
+- 🗂️ **Past papers** button on the IGCSE/GCSE topic list: every free past paper and mark scheme from the exam board, newest first (Pearson Edexcel 4BI1, 4CH1, 4PH1 and 4MA1 Higher since 2019; 4ET1 since 2018; OCR J282 Language since 2021). Papers from the last 12 months are teacher-only, so they appear about a year after the exam.
+- **Past tab** in each topic: the real past-paper questions on that topic from the June papers 2019–2025 (there was no June 2020 exam), with the question number, marks and the page to turn to, plus buttons for the question paper and the mark scheme. He answers on paper, marks it, and ticks the question off; the Progress page shows how many he has done.
+- The papers are **not copied into the app** (they belong to Pearson and OCR). Pearson papers open in the app's own viewer (`shared/paper.html`, using Mozilla's pdf.js in `shared/pdfjs/`), straight at the question's page. The first time needs the internet; after that the paper is kept on the iPad and opens offline. **⬇️ Save all these papers on this device** on the Past papers page saves every one at once (about 40 MB per subject). OCR does not allow this, so Latin papers open on OCR's website.
+- A question can be listed under more than one topic when it covers several. Latin language papers test all the grammar together, so they appear under *The Language paper*, *GCSE vocabulary* (derivations, English-to-Latin), and the grammar topics that the grammar question tested that year. English Literature questions are listed under the set text and the part of it they ask about (a character, a theme, the plot); each Anthology question is listed under *Comparing Anthology poems* and the poems it names, and Question 1 under *Unseen poetry*. June 2021 and 2022 had no Anthology section.
+- How the topic lists were made, and how to add next year's papers: see `tools/pastpapers/README.txt`.
+
+### For you
+- ⚙️ **Settings**: background tint (cream, blue, green, yellow, pink, white, dark), text size, extra letter spacing, font, and voice speed.
+- 📊 **Progress**: days revised in the last fortnight, and for each topic the flashcards known, best quiz score, exam marks or timeline and essay scores, and spellings. It also lists the quiz questions to go over together and the spellings still to practise.
+
+---
+
+## Adding another subject
+
+1. Make a new folder (e.g. `biology/`) with `index.html`, `subject.js` and `content/` files, following `history/` as the model.
+2. Add a line for it to `shared/subjects.js`. The landing page only shows subjects listed there.
+3. Add its files to the `FILES` list in `sw.js` and change `VERSION` (e.g. `rev-v2`).
+
+---
+
+## Trying it on this PC
+
+Double-clicking `index.html` opens it, but offline mode only works from a web address. To test properly, run this in the Revision folder and then open http://localhost:8765/:
+
+```powershell
+python .claude/devserver.py
+```
+
+(This is a normal local web server that also stops the browser caching old files while you test.)

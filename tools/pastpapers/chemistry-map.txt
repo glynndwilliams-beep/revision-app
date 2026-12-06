@@ -1,0 +1,107 @@
+2019-1C Q1: ecm moles  #m4 p4
+2019-1C Q2: pt atoms
+2019-1C Q3: tests group1 group7
+2019-1C Q4: ecm
+2019-1C Q5: air moles
+2019-1C Q6: reactivity
+2019-1C Q7: covalent  #m6 p12
+2019-1C Q8: alkenes polymers
+2019-1C Q9: moles covalent
+2019-1C Q10: alkanes organic
+2019-1C Q11: tests extraction  #m9 p16
+2019-1C Q12: energetics  #m9 p18
+2019-1C Q13: rates moles  #m12 p20
+2019-1C Q14: salts
+2019-1C Q15: moles  #m9 p26
+2019-2C Q1: atoms
+2019-2C Q2: group7 atoms
+2019-2C Q3: alcohols energetics
+2019-2C Q4: metallic extraction
+2019-2C Q5: energetics
+2019-2C Q6: alcohols
+2019-2C Q7: equilibria
+2019-2C Q8: moles acids
+2021-1C Q1: ecm tests
+2021-1C Q2: atoms ionic
+2021-1C Q3: states ecm
+2021-1C Q4: ecm
+2021-1C Q5: alkanes alkenes
+2021-1C Q6: group1 tests
+2021-1C Q7: energetics
+2021-1C Q8: tests salts covalent
+2021-1C Q9: rates
+2021-1C Q10: moles extraction
+2021-2C Q1: pt atoms
+2021-2C Q2: extraction reactivity
+2021-2C Q3: crude alkanes
+2021-2C Q4: ecm salts
+2021-2C Q5: alcohols carboxylic esters
+2021-2C Q6: electrolysis tests
+2021-2C Q7: acids moles
+2022-1C Q1: atoms pt
+2022-1C Q2: states ecm
+2022-1C Q3: crude alkanes
+2022-1C Q4: air
+2022-1C Q5: alkanes alkenes
+2022-1C Q6: moles rates
+2022-1C Q7: atoms moles
+2022-1C Q8: covalent
+2022-1C Q9: reactivity extraction
+2022-1C Q10: covalent salts moles
+2022-2C Q1: air
+2022-2C Q2: acids moles
+2022-2C Q3: group7 ionic
+2022-2C Q4: ionic electrolysis extraction
+2022-2C Q5: moles carboxylic
+2022-2C Q6: extraction moles
+2022-2C Q7: energetics alcohols
+2023-1C Q1: ecm crude
+2023-1C Q2: extraction reactivity
+2023-1C Q3: covalent ionic metallic
+2023-1C Q4: alkenes covalent polymers
+2023-1C Q5: group1 tests
+2023-1C Q6: salts moles
+2023-1C Q7: group7 atoms
+2023-1C Q8: energetics
+2023-1C Q9: moles
+2023-1C Q10: moles rates
+2023-2C Q1: pt atoms
+2023-2C Q2: air
+2023-2C Q3: alcohols
+2023-2C Q4: acids moles
+2023-2C Q5: electrolysis tests
+2023-2C Q6: esters energetics
+2023-2C Q7: equilibria energetics
+2024-1C Q1: ecm tests
+2024-1C Q2: reactivity
+2024-1C Q3: atoms pt moles
+2024-1C Q4: moles alcohols
+2024-1C Q5: ecm
+2024-1C Q6: group1 tests
+2024-1C Q7: air covalent
+2024-1C Q8: alkenes polymers
+2024-1C Q9: rates
+2024-1C Q10: energetics moles
+2024-2C Q1: pt atoms
+2024-2C Q2: extraction reactivity
+2024-2C Q3: crude alkanes
+2024-2C Q4: ecm
+2024-2C Q5: alcohols carboxylic
+2024-2C Q6: salts moles
+2024-2C Q7: covalent energetics
+2025-1C Q1: atoms
+2025-1C Q2: group1 acids
+2025-1C Q3: ecm
+2025-1C Q4: ionic moles
+2025-1C Q5: alkanes crude
+2025-1C Q6: extraction reactivity tests
+2025-1C Q7: acids energetics
+2025-1C Q8: covalent
+2025-1C Q9: covalent polymers
+2025-1C Q10: energetics
+2025-2C Q1: ecm
+2025-2C Q2: rates energetics
+2025-2C Q3: atoms salts
+2025-2C Q4: alcohols carboxylic
+2025-2C Q5: acids moles
+2025-2C Q6: equilibria tests

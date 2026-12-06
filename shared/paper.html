@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Past paper · Revision</title>
+  <meta name="theme-color" content="#FBF5E6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="../icon-180.png">
+  <link rel="icon" type="image/png" href="../icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Past-paper viewer: shows an exam board PDF inside the app, opened at the right page.
+       The PDF is fetched from the exam board's website once and then kept on this device (cache "rev-papers"),
+       so it opens offline afterwards. Nothing is uploaded anywhere. */
+    body { margin: 0; }
+    .pv-bar { position: sticky; top: 0; z-index: 5; display: flex; gap: .5em; align-items: center; flex-wrap: wrap;
+      padding: calc(.5em + env(safe-area-inset-top)) .75em .5em; background: var(--bg); border-bottom: 1px solid var(--line); }
+    .pv-bar h1 { font-size: 1em; margin: 0; flex: 1 1 12em; }
+    .pv-bar .pv-page { color: var(--muted); font-size: .9em; white-space: nowrap; }
+    .pv-status { padding: 1em; text-align: center; }
+    .pv-pages { padding: .75em; display: flex; flex-direction: column; align-items: center; gap: .75em; }
+    .pv-p { position: relative; width: 100%; max-width: 900px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+    .pv-p canvas { display: block; width: 100%; height: 100%; }
+    .pv-p .pv-n { position: absolute; top: .3em; right: .5em; font-size: .75em; color: #777; }
+    .pv-p.target { outline: 3px solid var(--accent); outline-offset: 3px; }
+  </style>
+</head>
+<body data-tint="cream" data-font="verdana">
+  <div class="pv-bar">
+    <button class="btn" id="back">‹ Back</button>
+    <h1 id="title">Past paper</h1>
+    <span class="pv-page" id="pageinfo"></span>
+    <button class="btn" id="jump" hidden></button>
+  </div>
+  <div class="pv-status" id="status" role="status">Opening the paper…</div>
+  <div class="pv-pages" id="pages"></div>
+  <script type="module">
+    import * as pdfjsLib from './pdfjs/pdf.mjs';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.mjs', import.meta.url).href;
+
+    const CACHE = 'rev-papers';
+    const q = new URLSearchParams(location.search);
+    const url = q.get('u') || '', target = Math.max(1, parseInt(q.get('p') || '1', 10) || 1);
+    const $ = id => document.getElementById(id);
+    if (q.get('tint')) document.body.dataset.tint = q.get('tint');
+    if (q.get('t')) { $('title').textContent = q.get('t'); document.title = q.get('t') + ' · Revision'; }
+    $('back').onclick = () => { if (history.length > 1) history.back(); else location.href = '../'; };
+    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    async function getBytes() {
+      if (!/^https:\/\//.test(url)) throw new Error('bad link');
+      const cache = 'caches' in window ? await caches.open(CACHE) : null;
+      const hit = cache && await cache.match(url);
+      if (hit) return { bytes: await hit.arrayBuffer(), saved: true };
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (cache) { try { await cache.put(url, res.clone()); } catch (e) { /* storage full: still show it */ } }
+      return { bytes: await res.arrayBuffer(), saved: !!cache };
+    }
+
+    function fail() {
+      $('status').innerHTML = (navigator.onLine === false
+        ? '<p>This paper has not been saved on this device yet, and there is no internet. Connect to the internet and open it once – after that it works offline.</p>'
+        : '<p>The paper could not be opened inside the app.</p>') +
+        (url ? `<p><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open it on the exam board's website ↗</a></p>` : '');
+    }
+
+    try {
+      const { bytes, saved } = await getBytes();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(bytes) }).promise;
+      const n = pdf.numPages, page1 = await pdf.getPage(1), vp1 = page1.getViewport({ scale: 1 });
+      $('status').textContent = saved ? '✓ Saved on this device – it will open without the internet next time.' : '';
+      const wrap = $('pages'), boxes = [];
+      for (let i = 1; i <= n; i++) {
+        const d = document.createElement('div');
+        d.className = 'pv-p' + (i === target ? ' target' : ''); d.dataset.n = i;
+        d.style.aspectRatio = vp1.width + ' / ' + vp1.height;
+        d.innerHTML = `<span class="pv-n">${i}</span>`;
+        wrap.appendChild(d); boxes.push(d);
+      }
+      const drawn = new Set();
+      async function draw(d) {
+        const i = +d.dataset.n; if (drawn.has(i)) return; drawn.add(i);
+        const page = await pdf.getPage(i), base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: Math.min(4, d.clientWidth * (window.devicePixelRatio || 1) * 1.5 / base.width) });
+        d.style.aspectRatio = base.width + ' / ' + base.height;
+        const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+        c.setAttribute('aria-label', 'Page ' + i);
+        d.prepend(c);
+        await page.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      }
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) draw(e.target); }), { rootMargin: '150% 0px' });
+      boxes.forEach(b => io.observe(b));
+      const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $('pageinfo').textContent = 'Page ' + e.target.dataset.n + ' of ' + n; }), { threshold: 0.5 });
+      boxes.forEach(b => seen.observe(b));
+      const go = () => boxes[Math.min(target, n) - 1].scrollIntoView({ block: 'start' });
+      if (target > 1) { $('jump').hidden = false; $('jump').textContent = 'Go to page ' + target; $('jump').onclick = go; }
+      $('pageinfo').textContent = 'Page 1 of ' + n;
+      requestAnimationFrame(() => { go(); window.scrollBy(0, -$('back').parentNode.offsetHeight - 8); });
+    } catch (e) {
+      console.warn(e); fail();
+    }
+  </script>
+</body>
+</html>
