@@ -794,8 +794,8 @@
       if (!isP || e.first) num++;
       if (isP && !styled) {
         styled = true;
-        const h2 = 'Exam-style questions. These are longer questions in the style of the real exam papers. Read the information first, then answer each part. Look at the marks: 1 mark usually means one point.';
-        head += `<div class="exsec"><h2>📝 Exam-style questions</h2><p class="small">Longer questions in the style of the real papers. Read the information first, then answer each part. The marks tell you how many points to make.</p>${sayBtn(h2)}</div>`;
+        const h2 = 'Exam-style questions. These are longer questions, set out like a real exam paper. Read the information first, then answer each part. Look at the marks: 1 mark usually means one point.';
+        head += `<div class="exsec"><h2>📝 Exam-style questions</h2><p class="small">Longer questions, set out like a real exam paper. Read the information first, then answer each part. The marks tell you how many points to make.</p>${sayBtn(h2)}</div>`;
       }
       if (e.first) head += `<div class="exstem"><div class="exq-h"><h3>Question ${num}</h3>${sayBtn('Question ' + num + '. ' + plain(e.stem || '') + (e.table ? ' ' + tblSay(e.table) : ''))}</div>
         ${e.stem ? `<p>${fmt(e.stem).replace(/\n/g, '<br>')}</p>` : ''}${e.table ? tbl(e.table) : ''}${e.sdiagram ? `<figure class="diagram">${diagram(e.sdiagram)}</figure>` : ''}</div>`;

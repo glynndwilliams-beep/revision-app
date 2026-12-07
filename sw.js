@@ -1,13 +1,13 @@
 /* Offline support for the whole Revision app (landing page and every subject).
    Network first, so updates arrive whenever there is internet; the saved copy is used offline.
    When you add or rename a file, add it to FILES and change VERSION. */
-const VERSION = 'rev-v18';
+const VERSION = 'rev-v19';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
   './shared/engine.js', './shared/styles.css', './shared/subjects.js',
   './chemistry/', './chemistry/index.html', './chemistry/subject.js', './chemistry/icon-180.png',
   './chemistry/content/ks3-1.js', './chemistry/content/ks3-2.js',
-  './chemistry/content/igcse-diagrams.js', './chemistry/content/igcse-1.js', './chemistry/content/igcse-2.js', './chemistry/content/igcse-3.js', './chemistry/content/exam-1.js', './chemistry/content/exam-2.js', './chemistry/content/exam-3.js', './chemistry/content/pastpapers.js',
+  './chemistry/content/igcse-diagrams.js', './chemistry/content/igcse-1.js', './chemistry/content/igcse-2.js', './chemistry/content/igcse-3.js', './chemistry/content/exam-1.js', './chemistry/content/exam-2.js', './chemistry/content/exam-3.js', './chemistry/content/exam-ks3.js', './chemistry/content/pastpapers.js',
   './biology/', './biology/index.html', './biology/subject.js', './biology/content/ks3-1.js', './biology/content/ks3-2.js', './biology/content/igcse-diagrams.js', './biology/content/igcse-1.js', './biology/content/igcse-2.js', './biology/content/igcse-3.js', './biology/content/igcse-4.js', './biology/content/pastpapers.js',
   './history/', './history/index.html', './history/subject.js',
   './history/content/ks3-1.js', './history/content/ks3-2.js', './history/content/ks3-3.js',
