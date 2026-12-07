@@ -15,6 +15,7 @@ window.SUBJECT = {
       sections: []
     }
   ],
+  examPick: 3, // the Exam Qs tab shows 3 questions at a time, picked at random from each topic's bank
   diagrams: {}
 };
 

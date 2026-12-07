@@ -778,29 +778,40 @@
   window.REVISE_TEST = { prCheck, showAns }; // used only when testing the question makers
 
   /* ---------- exam questions ---------- */
+  // A question is one exam item, or a group of parts: items with part: '(a)', '(b)(i)'… and first: true on the first part,
+  // which may carry a stem and a table shown once (see chemistry/content/exam-1.js). Saved marks are kept by item index.
+  // If the subject sets S.examPick (e.g. 3), the tab shows that many questions at random from the topic's bank, questions
+  // not yet tried first, with a button for more.
+  function examGroups(s) {
+    const g = [];
+    (s.exam || []).forEach((e, i) => { if (e.part != null && !e.first && g.length) g[g.length - 1].push(i); else g.push([i]); });
+    return g;
+  }
+  const EXQ = {}; // per topic, for this visit: { order, pos } – a shuffled round of question numbers
+  function examShown(s, groups) {
+    const n = S.examPick;
+    if (!n || groups.length <= n) return groups.map((g, k) => k);
+    let st = EXQ[s.id];
+    if (!st || st.pos >= st.order.length) {
+      const tried = k => groups[k].some(i => (P.exam[s.id] || {})[i]);
+      const ks = shuffle(groups.map((g, k) => k));
+      st = EXQ[s.id] = { order: ks.filter(k => !tried(k)).concat(ks.filter(tried)), pos: 0 };
+    }
+    const pick = st.order.slice(st.pos, st.pos + n);
+    if (pick.length < n) pick.push(...shuffle(st.order.slice(0, st.pos)).filter(k => !pick.includes(k)).slice(0, n - pick.length));
+    return pick;
+  }
   function paneExam(pane, s) {
     touch(s);
-    const hint = 'Try each question first. Write your answer on paper, or say it out loud. Then open the mark scheme and tick the points you made.';
-    // Exam-style questions come after the short ones: a stem (with an optional table) shown once, then parts (a), (b)(i)…
-    // Each part is its own exam item with part: '(a)' and first: true on the first part (see chemistry/content/exam-1.js).
-    let num = 0, styled = false;
+    const groups = examGroups(s), shown = examShown(s, groups), pick = S.examPick && groups.length > S.examPick;
+    const tried = groups.filter(g => g.some(i => (P.exam[s.id] || {})[i])).length;
+    const hint = (pick ? `Here are ${shown.length} questions from this topic's ${groups.length}. ` : '') + 'Try each question first. Write your answer on paper, or say it out loud. Then open the mark scheme and tick the points you made.' + (pick ? ' When you have finished, tap the button at the bottom for 3 more.' : '');
     const tbl = t => `<div class="tablewrap"><table><thead><tr>${t.head.map(h => `<th>${fmt(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${fmt(c)}</td>` : `<th scope="row">${fmt(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     const tblSay = t => t.rows.map(r => r.map((c, i) => (t.head[i] ? t.head[i] + ': ' : '') + c).join(', ')).join('. ');
-    pane.innerHTML = `<div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>` + (s.exam || []).map((e, i) => {
+    const card = (e, i, label, isP) => {
       const prev = (P.exam[s.id] || {})[i];
       const sp = e.say || e.q;
-      let head = '';
-      const isP = e.part != null;
-      if (!isP || e.first) num++;
-      if (isP && !styled) {
-        styled = true;
-        const h2 = 'Exam-style questions. These are longer questions, set out like a real exam paper. Read the information first, then answer each part. Look at the marks: 1 mark usually means one point.';
-        head += `<div class="exsec"><h2>📝 Exam-style questions</h2><p class="small">Longer questions, set out like a real exam paper. Read the information first, then answer each part. The marks tell you how many points to make.</p>${sayBtn(h2)}</div>`;
-      }
-      if (e.first) head += `<div class="exstem"><div class="exq-h"><h3>Question ${num}</h3>${sayBtn('Question ' + num + '. ' + plain(e.stem || '') + (e.table ? ' ' + tblSay(e.table) : ''))}</div>
-        ${e.stem ? `<p>${fmt(e.stem).replace(/\n/g, '<br>')}</p>` : ''}${e.table ? tbl(e.table) : ''}${e.sdiagram ? `<figure class="diagram">${diagram(e.sdiagram)}</figure>` : ''}</div>`;
-      const label = isP ? `${num}${e.part}` : num;
-      return head + `<section class="exq${isP ? ' expart' : ''}" data-i="${i}">
+      return `<section class="exq${isP ? ' expart' : ''}" data-i="${i}">
         <div class="exq-h"><span class="marks">Question ${label} · ${e.marks} mark${e.marks > 1 ? 's' : ''}</span>${sayBtn(sp + '. ' + e.marks + ' mark' + (e.marks > 1 ? 's' : '') + '.')}</div>
         ${e.ptable ? tbl(e.ptable) : ''}
         <p class="qq">${fmt(e.q).replace(/\n/g, '<br>')}</p>
@@ -814,7 +825,17 @@
           <div class="model"><div class="fb-h"><h3>Model answer</h3>${sayBtn(e.model)}</div><p>${fmt(e.model)}</p></div>
           <button class="btn good" data-act="exSave">Save my mark</button> <span class="saved" role="status"></span>
         </div></section>`;
-    }).join('') + nextTab(s, 'exam');
+    };
+    pane.innerHTML = `<div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>` +
+      (pick ? `<p class="pp-count" role="status">You have tried ${tried} of ${groups.length} questions</p>` : '') +
+      shown.map((k, n) => {
+        const g = groups[k], e = s.exam[g[0]], num = n + 1;
+        if (e.part == null || (g.length === 1 && !e.stem && !e.table && !e.part.trim())) return card(e, g[0], num, false);
+        return `<div class="exstem"><div class="exq-h"><h3>Question ${num}</h3>${sayBtn('Question ' + num + '. ' + plain(e.stem || '') + (e.table ? ' ' + tblSay(e.table) : ''))}</div>
+          ${e.stem ? `<p>${fmt(e.stem).replace(/\n/g, '<br>')}</p>` : ''}${e.table ? tbl(e.table) : ''}${e.sdiagram ? `<figure class="diagram">${diagram(e.sdiagram)}</figure>` : ''}</div>` +
+          g.map(i => card(s.exam[i], i, num + s.exam[i].part, true)).join('');
+      }).join('') +
+      (pick ? `<p><button class="btn primary" data-act="exMore">🔀 3 more questions</button></p>` : '') + nextTab(s, 'exam');
   }
 
   /* ---------- past papers ---------- */
@@ -1350,6 +1371,7 @@
     prCheck() { const c = PR.cur; prMark(prCheck(c.q, c.input)); },
     prPick(el) { const c = PR.cur, k = +el.dataset.i; if (k === c.q.a) { c.picked = k; prMark('right'); } else { c.wrongPick = k; c.picked = k; prMark('wrong'); } },
     prNext() { PR.n++; if (PR.n >= ROUND) prSummary(); else prNew(); window.scrollTo(0, 0); },
+    exMore() { const s = BY[location.hash.split('/')[2]]; if (!s) return; const st = EXQ[s.id]; if (st) st.pos += S.examPick; viewSection(s, 'exam'); window.scrollTo(0, 0); },
     exShow(el) { const box = el.closest('.exq'); box.querySelector('.exa').hidden = false; el.hidden = true; },
     exSave(el) {
       const box = el.closest('.exq'), i = +box.dataset.i;
