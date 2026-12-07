@@ -227,6 +227,12 @@ svg text { fill: currentColor; font-family: var(--font, Verdana, sans-serif); le
 /* exam questions */
 .exq { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 14px 18px; margin-bottom: 16px; }
 .marks { font-size: .8em; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: .2em .7em; border-radius: 30px; }
+.exsec { margin: 26px 0 10px; }
+.exsec h2 { margin: 0 0 .2em; }
+.exstem { background: var(--accent-soft); border-radius: var(--r); padding: 12px 18px; margin: 18px 0 10px; }
+.exstem h3 { margin: 0; }
+.exstem p { margin: .4em 0; }
+.expart { margin-left: 14px; }
 .exa { border-top: 2px dashed var(--line); margin-top: 12px; padding-top: 10px; }
 .exa h3 { color: var(--accent); }
 .prev { font-size: .85em; color: var(--muted); }

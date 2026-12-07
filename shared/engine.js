@@ -781,12 +781,29 @@
   function paneExam(pane, s) {
     touch(s);
     const hint = 'Try each question first. Write your answer on paper, or say it out loud. Then open the mark scheme and tick the points you made.';
+    // Exam-style questions come after the short ones: a stem (with an optional table) shown once, then parts (a), (b)(i)…
+    // Each part is its own exam item with part: '(a)' and first: true on the first part (see chemistry/content/exam-1.js).
+    let num = 0, styled = false;
+    const tbl = t => `<div class="tablewrap"><table><thead><tr>${t.head.map(h => `<th>${fmt(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${fmt(c)}</td>` : `<th scope="row">${fmt(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const tblSay = t => t.rows.map(r => r.map((c, i) => (t.head[i] ? t.head[i] + ': ' : '') + c).join(', ')).join('. ');
     pane.innerHTML = `<div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>` + (s.exam || []).map((e, i) => {
       const prev = (P.exam[s.id] || {})[i];
       const sp = e.say || e.q;
-      return `<section class="exq" data-i="${i}">
-        <div class="exq-h"><span class="marks">Question ${i + 1} · ${e.marks} mark${e.marks > 1 ? 's' : ''}</span>${sayBtn(sp + '. ' + e.marks + ' mark' + (e.marks > 1 ? 's' : '') + '.')}</div>
-        <p class="qq">${fmt(e.q)}</p>
+      let head = '';
+      const isP = e.part != null;
+      if (!isP || e.first) num++;
+      if (isP && !styled) {
+        styled = true;
+        const h2 = 'Exam-style questions. These are longer questions in the style of the real exam papers. Read the information first, then answer each part. Look at the marks: 1 mark usually means one point.';
+        head += `<div class="exsec"><h2>📝 Exam-style questions</h2><p class="small">Longer questions in the style of the real papers. Read the information first, then answer each part. The marks tell you how many points to make.</p>${sayBtn(h2)}</div>`;
+      }
+      if (e.first) head += `<div class="exstem"><div class="exq-h"><h3>Question ${num}</h3>${sayBtn('Question ' + num + '. ' + plain(e.stem || '') + (e.table ? ' ' + tblSay(e.table) : ''))}</div>
+        ${e.stem ? `<p>${fmt(e.stem).replace(/\n/g, '<br>')}</p>` : ''}${e.table ? tbl(e.table) : ''}${e.sdiagram ? `<figure class="diagram">${diagram(e.sdiagram)}</figure>` : ''}</div>`;
+      const label = isP ? `${num}${e.part}` : num;
+      return head + `<section class="exq${isP ? ' expart' : ''}" data-i="${i}">
+        <div class="exq-h"><span class="marks">Question ${label} · ${e.marks} mark${e.marks > 1 ? 's' : ''}</span>${sayBtn(sp + '. ' + e.marks + ' mark' + (e.marks > 1 ? 's' : '') + '.')}</div>
+        ${e.ptable ? tbl(e.ptable) : ''}
+        <p class="qq">${fmt(e.q).replace(/\n/g, '<br>')}</p>
         ${e.diagram ? `<figure class="diagram">${diagram(e.diagram)}</figure>` : ''}
         ${prev ? `<p class="prev">Last time: ${prev.got} / ${prev.max}</p>` : ''}
         <button class="btn primary" data-act="exShow">Show mark scheme</button>
