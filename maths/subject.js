@@ -17,6 +17,7 @@ window.SUBJECT = {
       sections: []
     }
   ],
+  examPick: 3, // the Exam Qs tab shows 3 questions at a time, picked at random from each topic's bank
   diagrams: {},
 
   /* Read-aloud rules for maths symbols. Runs before the shared rules. */
