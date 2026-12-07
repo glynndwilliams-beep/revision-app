@@ -1,7 +1,7 @@
 /* Offline support for the whole Revision app (landing page and every subject).
    Network first, so updates arrive whenever there is internet; the saved copy is used offline.
    When you add or rename a file, add it to FILES and change VERSION. */
-const VERSION = 'rev-v21';
+const VERSION = 'rev-v22';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
   './shared/engine.js', './shared/styles.css', './shared/subjects.js',
@@ -23,7 +23,7 @@ const FILES = [
   './maths/content/ks3-1.js', './maths/content/ks3-2.js', './maths/content/ks3-3.js', './maths/content/ks3-4.js',
   './maths/content/igcse-1.js', './maths/content/igcse-2.js', './maths/content/igcse-3.js', './maths/content/igcse-4.js', './maths/content/igcse-5.js', './maths/content/pastpapers.js',
   './physics/', './physics/index.html', './physics/subject.js',
-  './physics/content/ks3-1.js', './physics/content/ks3-2.js', './physics/content/igcse-1.js', './physics/content/igcse-2.js', './physics/content/igcse-3.js', './physics/content/igcse-4.js', './physics/content/pastpapers.js'
+  './physics/content/ks3-1.js', './physics/content/ks3-2.js', './physics/content/igcse-1.js', './physics/content/igcse-2.js', './physics/content/igcse-3.js', './physics/content/igcse-4.js', './physics/content/more-ks3.js', './physics/content/more-ig1.js', './physics/content/more-ig2.js', './physics/content/more-ig3.js', './physics/content/pastpapers.js'
 ];
 
 self.addEventListener('install', e => {
