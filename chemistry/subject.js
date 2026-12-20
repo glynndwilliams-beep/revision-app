@@ -16,6 +16,15 @@ window.SUBJECT = {
     }
   ],
   examPick: 3, // the Exam Qs tab shows 3 questions at a time, picked at random from each topic's bank
+  /* Guided sessions (see shared/engine.js): the "Start today's session" button on the Year 9 page works through these topics
+     in order, one per 45-minute session. Chemistry has no Practice tab, so each session uses the topic's flashcards instead.
+     full = one topic in a session; half = each topic when a parent combines two in one session. */
+  guided: {
+    part: 'ks3',
+    order: ['particles', 'atoms', 'separating', 'reactions', 'acids', 'metals', 'energy', 'periodic', 'materials', 'earth'],
+    full: { warm: 4, cards: 14, quiz: 12, exam: 3 },
+    half: { cards: 7, quiz: 6, exam: 2 }
+  },
   diagrams: {}
 };
 
@@ -141,5 +150,18 @@ window.SUBJECT = {
       <text x="320" y="232" text-anchor="middle" font-size="13">melting</text>
       <line x1="125" y1="210" x2="125" y2="92" class="d-line" marker-end="url(#ah)"/>
       <text x="135" y="146" font-size="13">cooling –</text><text x="135" y="163" font-size="13">crystals form</text></svg>`;
+  };
+  /* Brownian motion: a smoke particle jiggling at random because air particles hit it from all sides */
+  D.brownian = () => {
+    const path = [[300, 120], [338, 98], [322, 150], [370, 142], [352, 190], [296, 172], [268, 206], [240, 160], [262, 118], [222, 96], [250, 64]];
+    const air = [[90, 60, 120, 75], [150, 200, 170, 178], [475, 85, 447, 100], [500, 190, 470, 178], [70, 150, 100, 140], [430, 200, 410, 182], [200, 30, 215, 52], [540, 120, 510, 125], [130, 110, 160, 105], [90, 205, 115, 192]];
+    return `<svg viewBox="0 0 600 255" role="img" aria-label="A smoke particle moving in a random zigzag path because air particles hit it">${arrowDefs}
+      <rect x="10" y="10" width="580" height="220" rx="10" class="d-line"/>
+      <polyline points="${path.map(p => p.join(',')).join(' ')}" class="d-dash"/>
+      ${path.slice(0, -1).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" class="d-n"/>`).join('')}
+      <circle cx="250" cy="64" r="20" class="d-o"/>
+      ${air.map(([x, y, x2, y2]) => `<circle cx="${x}" cy="${y}" r="8" class="d-p"/><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" class="d-thin" marker-end="url(#ah)"/>`).join('')}
+      <text x="282" y="58" font-size="15" font-weight="700">smoke particle</text>
+      <text x="300" y="248" text-anchor="middle" font-size="15">air particles hit it unevenly → random zigzag path</text></svg>`;
   };
 })(window.SUBJECT.diagrams);

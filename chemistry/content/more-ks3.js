@@ -15,6 +15,12 @@ function Q(id, list) {
 
 /* ---------------------------------------------------------------- 1 Particles and states of matter */
 Q("particles", [
+  { stem: "A student looks at smoke in a small glass box through a microscope. The specks of smoke are seen to move about in a random, jiggling way.",
+    parts: [
+      { p: "(a)", q: "What is the name for this random movement?", marks: 1, points: ["Brownian motion"], model: "Brownian motion." },
+      { p: "(b)", q: "Explain what causes the specks of smoke to move like this.", marks: 2, points: ["The (much smaller) air particles are moving fast / randomly", "They hit the smoke specks unevenly / from all sides, pushing them in random directions"], model: "The air particles are moving quickly in all directions. They hit each smoke speck unevenly from different sides, so the speck is pushed one way and then another." },
+      { p: "(c)", q: "The box is warmed. Suggest what happens to the movement of the smoke specks. Give a reason.", marks: 2, points: ["The specks move faster / jiggle more", "Because the air particles move faster and hit them harder / more often"], model: "The specks jiggle more quickly, because the warmer air particles move faster and hit them harder and more often." }
+    ] },
   ["Name the change of state when a solid turns into a liquid, and the change when a liquid turns into a solid.", 2, ["Melting", "Freezing (allow solidifying)"], "Solid to liquid is melting. Liquid to solid is freezing."],
   ["Explain why a solid keeps its shape but a liquid takes the shape of its container.", 2, ["In a solid the particles are held in fixed positions (they only vibrate)", "In a liquid the particles can move around / slide past each other"], "Solid particles are held in fixed positions and only vibrate, so the shape stays the same. Liquid particles can slide past each other, so the liquid flows into the shape of its container."],
   ["Explain why gases can be squashed (compressed) but solids cannot.", 2, ["Gas particles are far apart with lots of space between them", "Solid particles are already touching, so there is no space to push them into"], "In a gas there are big spaces between the particles, so they can be pushed closer together. In a solid the particles are already touching."],

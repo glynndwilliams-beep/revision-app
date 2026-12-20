@@ -363,12 +363,12 @@
 
   /* ---------- flashcards ---------- */
   let CS = null;
-  function buildCards(secs, mode) {
+  function buildCards(secs, mode, max) {
     const t = now(); let items = [];
     secs.forEach(s => (s.cards || []).forEach(c => items.push({ s, c, id: cid(s, c) })));
     let pool = items.filter(it => { const r = P.cards[it.id]; return mode === 'all' ? true : mode === 'due' ? (r && r.due <= t) : (!r || r.due <= t); });
     const key = it => { const r = P.cards[it.id]; return r ? r.box : 1.5; }; // struggling cards first, then new ones
-    pool = shuffle(pool).sort((a, b) => key(a) - key(b)).slice(0, 20);
+    pool = shuffle(pool).sort((a, b) => key(a) - key(b)).slice(0, max || 20);
     return { items: pool, i: 0, known: 0, uniq: pool.length, flipped: false, secs, mode };
   }
   function paneCards(pane, s, secs, mode) {
@@ -402,6 +402,7 @@
   function cardMark(ok) {
     const it = CS.items[CS.i], t = now();
     const r = P.cards[it.id] || { box: 0 };
+    if (CS.gw && !it.missed) gWeakMark('c', it.s.id, it.c.q, ok); // guided sessions: a card not known first time is weak
     if (ok) {
       r.box = it.missed ? 1 : Math.min(5, Math.max(r.box || 0, 1) + 1);
       if (!it.missed) CS.known++;
@@ -422,10 +423,10 @@
       <p class="big">${CS.known === CS.uniq ? '🌟 Brilliant!' : '👍 Well done'}</p>
       <p>You knew <strong>${CS.known} out of ${CS.uniq}</strong> straight away.</p>
       ${CS.known < CS.uniq ? `<p>Cards you didn't know yet will come back sooner, so you get more practice with them.</p>` : ''}
-      <div class="row2">
+      ${CS.onDone ? CS.onDone(CS.known, CS.uniq) : `<div class="row2">
         <button class="btn" data-act="cardsAgain">Go again</button>
         ${single ? `<a class="btn primary" href="#/s/${single.id}/quiz">Try the quiz →</a>` : `<a class="btn primary" href="#/">Back to topics</a>`}
-      </div></div>`;
+      </div>`}</div>`;
   }
 
   /* ---------- quiz ---------- */
@@ -1327,8 +1328,13 @@
   const GORDER = G ? G.order.filter(id => BY[id]) : [];
   const GKEY = 'revise.' + S.id + '.plan.v1';
   let GP = Object.assign({ pin: '', join: [], skip: [], every: 4, revOnly: [] }, load(GKEY));
+  /* One parent PIN for every subject, kept in its own key. A PIN set before this (saved per subject) becomes the shared one. */
+  const PINKEY = 'revise.pin.v1';
+  (() => { let sh = null; try { sh = localStorage.getItem(PINKEY); } catch (e) { }
+    if (sh === null) { if (GP.pin) try { localStorage.setItem(PINKEY, GP.pin); } catch (e) { } }
+    else GP.pin = sh; })();
   let GUNLOCK = false, GNOEX = false, GNEWPIN = false;
-  function saveG() { try { localStorage.setItem(GKEY, JSON.stringify(GP)); } catch (e) { } }
+  function saveG() { try { localStorage.setItem(PINKEY, GP.pin || ''); localStorage.setItem(GKEY, JSON.stringify(Object.assign({}, GP, { pin: '' }))); } catch (e) { } }
   const GD = () => { if (!P.guide || typeof P.guide !== 'object') P.guide = { pos: 0, cur: null, log: [] }; return P.guide; };
   /* Weak areas: a quiz question answered wrongly, or a practice skill not right first time, in any guided session.
      It is cleared once it has been answered right on two different days. P.guide.weak[key] = { k: 'q'|'p', s: topic, r: question or skill title, days, t, n, fixed } */
@@ -1340,12 +1346,13 @@
     else if (w && !w.fixed) { const d = today(); if (!w.days.includes(d)) w.days.push(d); if (w.days.length >= 2) w.fixed = now(); }
     save();
   }
-  const weakItem = w => w && BY[w.s] && (w.k === 'q' ? (BY[w.s].quiz || []).find(q => q.q === w.r) : (BY[w.s].practice || []).find(g => g.title === w.r));
+  const weakItem = w => w && BY[w.s] && (w.k === 'q' ? (BY[w.s].quiz || []).find(q => q.q === w.r) : w.k === 'c' ? (BY[w.s].cards || []).find(c => c.q === w.r) : (BY[w.s].practice || []).find(g => g.title === w.r));
+  const WKIND = { q: 'Quiz', c: 'Flashcard', p: 'Practice skill' };
   const weakOpen = () => Object.entries(WK()).filter(([key, w]) => !w.fixed && weakItem(w));
   const gOrd = (a, b) => (GORDER.indexOf(a) + 1 || 999) - (GORDER.indexOf(b) + 1 || 999);
   /* the next review session: the weak questions and skills (in the parent's chosen topics, if any), most often missed first */
   function gReviewPlan() {
-    const R = Object.assign({ quiz: 12, prac: 10, skills: 6 }, G.review || {});
+    const R = Object.assign({ quiz: 12, cards: 12, prac: 10, skills: 6 }, G.review || {});
     let open = weakOpen();
     const tops = [...new Set(open.map(([, w]) => w.s))], only = (GP.revOnly || []).filter(id => tops.includes(id));
     if (only.length) open = open.filter(([, w]) => only.includes(w.s));
@@ -1353,8 +1360,9 @@
     const ord = (a, b) => (b[1].n || 1) - (a[1].n || 1) || a[1].t - b[1].t;
     const rq = open.filter(([, w]) => w.k === 'q').sort(ord).slice(0, R.quiz).map(x => x[0]);
     const rp = open.filter(([, w]) => w.k === 'p').sort(ord).slice(0, R.skills).map(x => x[0]);
-    const W = WK(), ids = [...new Set(rq.concat(rp).map(k => W[k].s))].sort(gOrd);
-    return { review: true, ids, rq, rp, pn: rp.length ? Math.min(R.prac, Math.max(4, rp.length * 2)) : 0 };
+    const rc = open.filter(([, w]) => w.k === 'c').sort(ord).slice(0, R.cards).map(x => x[0]);
+    const W = WK(), ids = [...new Set(rq.concat(rp, rc).map(k => W[k].s))].sort(gOrd);
+    return { review: true, ids, rq, rp, rc, pn: rp.length ? Math.min(R.prac, Math.max(4, rp.length * 2)) : 0 };
   }
   function gReviewDue() {
     if (GP.forceReview) return true; // the parent asked for a review next
@@ -1371,6 +1379,7 @@
   }
   function gReviewSteps(plan) {
     const steps = [];
+    if ((plan.rc || []).length) steps.push({ k: 'rcards', n: plan.rc.length });
     if (plan.rq.length) steps.push({ k: 'rquiz', n: plan.rq.length });
     if (plan.rp.length) steps.push({ k: 'rprac', n: plan.pn });
     steps.push({ k: 'done' });
@@ -1396,7 +1405,7 @@
     }
     return out;
   }
-  const STEPNAME = { warm: ['🔥', 'Warm-up'], notes: ['📖', 'Learn'], quiz: ['✅', 'Quick check'], prac: [S.practiceIcon || '🧮', 'Practise'], exam: ['📝', 'Exam questions'], rquiz: ['🔁', 'Weak questions'], rprac: ['🎯', 'Weak skills'], done: ['🌟', 'Done'] };
+  const STEPNAME = { warm: ['🔥', 'Warm-up'], notes: ['📖', 'Learn'], quiz: ['✅', 'Quick check'], prac: [S.practiceIcon || '🧮', 'Practise'], exam: ['📝', 'Exam questions'], cards: ['🃏', 'Flashcards'], rcards: ['🃏', 'Weak flashcards'], rquiz: ['🔁', 'Weak questions'], rprac: ['🎯', 'Weak skills'], done: ['🌟', 'Done'] };
   function todayCard() {
     const g = GD(), cur = g.cur, next = gUpcoming();
     if (cur) {
@@ -1414,6 +1423,7 @@
     ids.forEach(id => {
       const s = BY[id];
       if ((s.notes || []).length) steps.push({ k: 'notes', id });
+      if (c.cards && (s.cards || []).length) steps.push({ k: 'cards', id, n: Math.min(c.cards, s.cards.length) });
       if ((s.quiz || []).length) steps.push({ k: 'quiz', id, n: Math.min(c.quiz, s.quiz.length) });
       if ((s.practice || []).length) steps.push({ k: 'prac', id, n: c.prac });
       if ((s.exam || []).length) steps.push({ k: 'exam', id, n: Math.min(c.exam, examGroups(s).length) });
@@ -1434,11 +1444,11 @@
       }
       if (next.review) {
         const steps = gReviewSteps(next);
-        const say = 'Review session. Today you go back over questions and skills you found hard before. Get each one right on two different days and it is cleared. Do each step, then tap Next.';
+        const say = 'Review session. Today you go back over things you found hard before. Get each one right on two different days and it is cleared. Do each step, then tap Next.';
         app.innerHTML = top + `<main class="pane">
-          <div class="intro"><p>🔁 <strong>Review session.</strong> Today you go back over questions and skills you found hard before. Get each one right on two different days and it's cleared. Have paper and a pencil ready.</p>${sayBtn(say)}</div>
+          <div class="intro"><p>🔁 <strong>Review session.</strong> Today you go back over things you found hard before. Get each one right on two different days and it's cleared. Have paper and a pencil ready.</p>${sayBtn(say)}</div>
           ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Weak areas in</small>${esc(tname(id))}</span></div>`).join('')}
-          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]} <small>(${x.n} question${x.n > 1 ? 's' : ''})</small></li>`).join('')}</ol>
+          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]} <small>(${x.n} ${/cards/.test(x.k) ? 'card' : 'question'}${x.n > 1 ? 's' : ''})</small></li>`).join('')}</ol>
           <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
         return;
       }
@@ -1448,7 +1458,7 @@
       app.innerHTML = top + `<main class="pane">
         <div class="intro"><p>${two ? 'Two topics today, so each part is shorter. ' : ''}Do each step in order, then tap <strong>Next</strong>. When you reach the end, stop – you're done for today. Have paper and a pencil ready.</p>${sayBtn(say)}</div>
         ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Topic ${tnum(id)} of ${GORDER.length}</small>${esc(tname(id))}</span></div>`).join('')}
-        <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]}${x.k === 'warm' ? ` <small>(${x.n} questions on ${x.ids.map(id => esc(tname(id))).join(' and ')})</small>` : x.n ? ` <small>(${x.n} question${x.n > 1 ? 's' : ''}${two ? ' · ' + esc(tname(x.id)) : ''})</small>` : two ? ` <small>(${esc(tname(x.id))})</small>` : ''}</li>`).join('')}</ol>
+        <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]}${x.k === 'warm' ? ` <small>(${x.n} questions on ${x.ids.map(id => esc(tname(id))).join(' and ')})</small>` : x.n ? ` <small>(${x.n} ${/cards/.test(x.k) ? 'card' : 'question'}${x.n > 1 ? 's' : ''}${two ? ' · ' + esc(tname(x.id)) : ''})</small>` : two ? ` <small>(${esc(tname(x.id))})</small>` : ''}</li>`).join('')}</ol>
         <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
       return;
     }
@@ -1459,6 +1469,8 @@
     const next = `<button class="btn primary wide" data-act="gNext">${cur.i + 2 < cur.steps.length ? 'Next step →' : 'Finish →'}</button>`;
     let intro = '';
     if (st.k === 'warm') intro = `Warm-up: ${st.n} quick questions on last time's topic${st.ids.length > 1 ? 's' : ''} (${st.ids.map(tname).join(' and ')}), to check you still remember.`;
+    if (st.k === 'cards') intro = `Flashcards: ${st.n} cards on **${s.title}**. Say the answer out loud, then turn the card over and be honest – did you know it?`;
+    if (st.k === 'rcards') intro = `Weak flashcards: ${st.n} card${st.n > 1 ? 's' : ''} you didn't know before. Say the answer, then turn the card over.`;
     if (st.k === 'rquiz') intro = `Weak questions: ${st.n} quiz question${st.n > 1 ? 's' : ''} you got wrong before. Read each one carefully.`;
     if (st.k === 'rprac') intro = `Weak skills: ${st.n} practice questions on skills you found hard. Take your time and use paper. Stuck? Tap Hint.`;
     if (st.k === 'notes') intro = `Read the notes for **${s.title}**, or tap the speakers to listen. Then tap Next.`;
@@ -1474,6 +1486,14 @@
       QS = { items: buildQuiz(secs, st.n), i: 0, score: 0, pane: gp, single: null, secs, wrong: [], answered: false, gw: true,
         onDone: (sc, n) => { cur.res.warm = [sc, n]; save(); return stepDone(); } };
       return drawQ();
+    }
+    if (st.k === 'rcards') {
+      const W = WK(), secs = cur.ids.map(id => BY[id]).filter(Boolean);
+      const items = (cur.rc || []).map(key => { const w = W[key], c = w && w.k === 'c' && weakItem(w); return c ? { s: BY[w.s], c, id: cid(BY[w.s], c) } : null; }).filter(Boolean);
+      if (!items.length) { gp.innerHTML = next; return; }
+      CS = { items: shuffle(items), i: 0, known: 0, uniq: items.length, flipped: false, secs, mode: 'all', pane: gp, gw: true,
+        onDone: (sc, n) => { cur.res.rcards = [sc, n]; save(); return stepDone(); } };
+      return drawCard();
     }
     if (st.k === 'rquiz' || st.k === 'rprac') {
       const W = WK(), secs = cur.ids.map(id => BY[id]).filter(Boolean);
@@ -1495,6 +1515,10 @@
       return;
     }
     const res = cur.res[s.id] = cur.res[s.id] || {};
+    if (st.k === 'cards') {
+      CS = Object.assign(buildCards([s], 'all', st.n), { pane: gp, gw: true, onDone: (sc, n) => { res.cards = [sc, n]; save(); return stepDone(); } });
+      return drawCard();
+    }
     if (st.k === 'quiz') {
       QS = { items: buildQuiz([s], st.n), i: 0, score: 0, pane: gp, single: s, secs: [s], wrong: [], answered: false, gw: true,
         onDone: (sc, n) => { res.quiz = [sc, n]; save(); return stepDone(); } };
@@ -1528,7 +1552,7 @@
   function gFinish(top) {
     const g = GD(), cur = g.cur, t1 = now();
     if (cur.review) return gFinishReview(top, g, cur, t1);
-    const sum = id => { const x = cur.res[id] || {}, ex = Object.values(x.ex || {}); return { quiz: x.quiz || null, prac: x.prac || null, exam: ex.length ? [ex.reduce((a, e) => a + e[0], 0), ex.reduce((a, e) => a + e[1], 0)] : null }; };
+    const sum = id => { const x = cur.res[id] || {}, ex = Object.values(x.ex || {}); return { cards: x.cards || null, quiz: x.quiz || null, prac: x.prac || null, exam: ex.length ? [ex.reduce((a, e) => a + e[0], 0), ex.reduce((a, e) => a + e[1], 0)] : null }; };
     const entry = { t0: cur.t0, t1, ids: cur.ids, warm: cur.res.warm || null, by: {} };
     cur.ids.forEach(id => { entry.by[id] = sum(id); });
     g.log.push(entry);
@@ -1539,15 +1563,15 @@
     app.innerHTML = top + `<main class="pane"><div class="done">
       <p class="big">🌟 Session finished!</p>
       <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
-      <ul class="gres">${line('Warm-up', entry.warm)}${cur.ids.map(id => { const x = entry.by[id]; return (cur.ids.length > 1 ? `<li class="gres-h">${esc(tname(id))}</li>` : '') + line('Quick check', x.quiz) + line('Practice (right first time)', x.prac) + line('Exam marks', x.exam); }).join('')}</ul>
+      <ul class="gres">${line('Warm-up', entry.warm)}${cur.ids.map(id => { const x = entry.by[id]; return (cur.ids.length > 1 ? `<li class="gres-h">${esc(tname(id))}</li>` : '') + line('Flashcards known', x.cards) + line('Quick check', x.quiz) + line('Practice (right first time)', x.prac) + line('Exam marks', x.exam); }).join('')}</ul>
       ${gNextLine(nxt)}
       <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
     window.scrollTo(0, 0);
   }
   const gNextLine = nxt => nxt ? `<p class="small">Next time: ${nxt.review ? '🔁 a review of weak areas' : nxt.ids.map(id => esc(tname(id))).join(' + ')}</p>` : '<p class="small">That was the last topic! 🏆</p>';
   function gFinishReview(top, g, cur, t1) {
-    const W = WK(), keys = cur.rq.concat(cur.rp), cleared = keys.filter(k => W[k] && W[k].fixed && W[k].fixed >= cur.t0).length;
-    const entry = { t0: cur.t0, t1, ids: cur.ids, review: true, rq: cur.res.rquiz || null, rp: cur.res.rprac || null, cleared };
+    const W = WK(), keys = cur.rq.concat(cur.rp, cur.rc || []), cleared = keys.filter(k => W[k] && W[k].fixed && W[k].fixed >= cur.t0).length;
+    const entry = { t0: cur.t0, t1, ids: cur.ids, review: true, rq: cur.res.rquiz || null, rp: cur.res.rprac || null, rc: cur.res.rcards || null, cleared };
     g.log.push(entry); g.cur = null;
     GP.revOnly = []; GP.forceReview = false; saveG(); // the parent's choices are for one review
     touch();
@@ -1556,7 +1580,7 @@
     app.innerHTML = top + `<main class="pane"><div class="done">
       <p class="big">🌟 Review finished!</p>
       <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
-      <ul class="gres">${line('Weak questions right', entry.rq)}${line('Weak skills right first time', entry.rp)}</ul>
+      <ul class="gres">${line('Weak flashcards known', entry.rc)}${line('Weak questions right', entry.rq)}${line('Weak skills right first time', entry.rp)}</ul>
       <p>${cleared ? `🎉 <strong>${cleared}</strong> weak area${cleared > 1 ? 's' : ''} cleared today!` : 'Anything you got right today is one step closer to being cleared.'}${left ? ` Still to clear: ${left}.` : ' Nothing left to clear!'}</p>
       ${gNextLine(nxt)}
       <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
@@ -1569,7 +1593,7 @@
     const pinBox = (id, label) => `<label class="lbl" for="${id}">${label}</label><input id="${id}" class="spin pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">`;
     if (!GP.pin || (GNEWPIN && GUNLOCK)) {
       app.innerHTML = top + `<main class="pane"><section class="note"><h2>For a parent</h2>
-        <p>This page lets you plan the guided sessions: you can put two strong topics together in one 45-minute session, or skip topics. Choose a 4-digit PIN so only you can change the plan.</p>
+        <p>This page lets you plan the guided sessions: you can put two strong topics together in one 45-minute session, or skip topics. Choose a 4-digit PIN so only you can change the plan. The same PIN is used for every subject.</p>
         ${pinBox('pin1', 'New PIN')}${pinBox('pin2', 'Type it again')}
         <button class="btn primary wide" data-act="gSetPin">Save PIN</button><p class="saved" id="pinmsg" role="status"></p></section></main>`;
       return;
@@ -1578,7 +1602,7 @@
       app.innerHTML = top + `<main class="pane"><section class="note"><h2>Parent PIN</h2>
         ${pinBox('pin1', 'Enter the PIN to change the plan')}
         <button class="btn primary wide" data-act="gUnlock">Unlock</button><p class="saved" id="pinmsg" role="status"></p>
-        <p class="small">Forgotten it? <button class="linkbtn" data-act="gForgot">Reset the PIN</button> – this also clears the Combine, Skip and review choices. Revision progress and weak areas are kept.</p></section></main>`;
+        <p class="small">Forgotten it? <button class="linkbtn" data-act="gForgot">Reset the PIN</button> – this resets it for every subject, and clears this subject's Combine, Skip and review choices. Revision progress and weak areas are kept.</p></section></main>`;
       const inp = document.getElementById('pin1');
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ACT.gUnlock(); } });
       setTimeout(() => inp.focus(), 50);
@@ -1588,7 +1612,7 @@
     const lv = id => { const st = stats(BY[id]), l = level(st); return `<span class="lvl lvl-${l.k}">${l.t}</span>`; };
     app.innerHTML = top + `<main class="pane">
       <section class="note"><h2>How it works</h2>
-        <p>Topics are done in this order, one per session. Tick <strong>Combine with next</strong> on a topic your child is strong in to do it together with the next topic in a single session – each part is then half as long (notes, quiz, 4 practice and 2 exam questions per topic). Tick <strong>Skip</strong> to leave a topic out. Changes count from the next session${g.cur ? ' (the session already started keeps its topics)' : ''}.</p>
+        <p>Topics are done in this order, one per session. Tick <strong>Combine with next</strong> on a topic your child is strong in to do it together with the next topic in a single session – each part is then half as long (notes${G.half.cards ? `, ${G.half.cards} flashcards` : ''}, a shorter quiz${G.half.prac ? `, ${G.half.prac} practice` : ''} and ${G.half.exam} exam questions per topic). Tick <strong>Skip</strong> to leave a topic out. Changes count from the next session${g.cur ? ' (the session already started keeps its topics)' : ''}.</p>
         <label class="lbl" for="gstartsel">Next session starts at</label>
         <select id="gstartsel" data-gstart="1">${GORDER.map((id, i) => `<option value="${i}" ${i === g.pos ? 'selected' : ''}>${i + 1}. ${esc(tname(id))}</option>`).join('')}${g.pos >= GORDER.length ? '<option selected>All done</option>' : ''}</select></section>
       <h2 class="grp">Topics</h2>
@@ -1596,7 +1620,7 @@
         <div class="gchk"><label><input type="checkbox" data-gjoin="${esc(id)}" ${GP.join.includes(id) ? 'checked' : ''} ${i === GORDER.length - 1 ? 'disabled' : ''}> Combine with next</label>
         <label><input type="checkbox" data-gskip="${esc(id)}" ${GP.skip.includes(id) ? 'checked' : ''}> Skip</label></div></div>`).join('')}</div>
       <section class="note"><h2>Review sessions</h2>
-        <p>A review session goes back over the quiz questions and practice skills your child got wrong in earlier sessions (up to 12 questions and 6 skills, about 45 minutes). Each one is cleared when it has been answered right on two different days.</p>
+        <p>A review session goes back over the ${G.full.cards ? 'flashcards and quiz questions' : 'quiz questions and practice skills'} your child got wrong in earlier sessions (${G.full.cards ? 'up to 12 of each' : 'up to 12 questions and 6 skills'}, about 45 minutes). Each one is cleared when it has been answered right on two different days.</p>
         <label class="lbl" for="geverysel">How often</label>
         <select id="geverysel" data-gevery="1">${[[0, 'Off – no review sessions'], [2, 'Every 2nd session'], [3, 'Every 3rd session'], [4, 'Every 4th session'], [5, 'Every 5th session'], [6, 'Every 6th session']].map(([v, l]) => `<option value="${v}" ${+GP.every === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
         ${(() => { const W = weakOpen(), tops = [...new Set(W.map(([, w]) => w.s))].sort(gOrd);
@@ -1612,26 +1636,27 @@
   function gLogHTML() {
     const g = GD(), log = g.log.slice().reverse().slice(0, 40), next = gUpcoming();
     const fr = v => v ? `${v[0]}/${v[1]}` : '–';
-    const per = (e, k) => e.review ? (k === 'quiz' ? fr(e.rq) : k === 'prac' ? fr(e.rp) : '–') : e.ids.map(id => fr((e.by[id] || {})[k])).join(' · ');
+    const HASP = SECTIONS.some(x => x.practice && x.practice.length), PK = HASP ? 'prac' : 'cards';
+    const per = (e, k) => e.review ? (k === 'quiz' ? fr(e.rq) : k === 'prac' ? fr(e.rp) : k === 'cards' ? fr(e.rc) : '–') : e.ids.map(id => fr((e.by[id] || {})[k])).join(' · ');
     const mins = e => { const m = Math.round((e.t1 - e.t0) / 60000); return m > 180 ? 'Over 2 visits' : m + ' min'; };
     return `<section class="note"><h2>Guided sessions</h2>
       <p>${g.cur ? `<strong>In progress:</strong> ${g.cur.ids.map(id => esc(tname(id))).join(' + ')} (step ${g.cur.i + 1} of ${g.cur.steps.length})` : next ? `<strong>Next session:</strong> ${next.review ? '🔁 review of weak areas in ' + next.ids.map(id => esc(tname(id))).join(', ') : next.ids.map(id => esc(tname(id))).join(' + ')}` : 'Every topic has been done.'}</p>
-      ${log.length ? `<div class="tablewrap"><table class="glog"><thead><tr><th>Date</th><th>Topics</th><th>Time</th><th>Warm-up</th><th>Quiz</th><th>Practice</th><th>Exam</th></tr></thead><tbody>
-        ${log.map(e => `<tr><th scope="row">${new Date(e.t0).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${e.review ? '🔁 <strong>Review:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') + (e.cleared ? ` <small>(${e.cleared} cleared)</small>` : '') : e.ids.map(id => esc(tname(id))).join(' + ') + (e.ids.length > 1 ? ' <small>(combined)</small>' : '')}</td><td>${mins(e)}</td><td>${fr(e.warm)}</td><td>${per(e, 'quiz')}</td><td>${per(e, 'prac')}</td><td>${per(e, 'exam')}</td></tr>`).join('')}
-        </tbody></table></div><p class="small">Quiz and Practice show the number right first time. Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic.</p>` : '<p>No sessions finished yet.</p>'}
+      ${log.length ? `<div class="tablewrap"><table class="glog"><thead><tr><th>Date</th><th>Topics</th><th>Time</th><th>Warm-up</th><th>Quiz</th><th>${HASP ? 'Practice' : 'Flashcards'}</th><th>Exam</th></tr></thead><tbody>
+        ${log.map(e => `<tr><th scope="row">${new Date(e.t0).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${e.review ? '🔁 <strong>Review:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') + (e.cleared ? ` <small>(${e.cleared} cleared)</small>` : '') : e.ids.map(id => esc(tname(id))).join(' + ') + (e.ids.length > 1 ? ' <small>(combined)</small>' : '')}</td><td>${mins(e)}</td><td>${fr(e.warm)}</td><td>${per(e, 'quiz')}</td><td>${per(e, PK)}</td><td>${per(e, 'exam')}</td></tr>`).join('')}
+        </tbody></table></div><p class="small">${HASP ? 'Quiz and Practice show the number right first time.' : 'Quiz shows the number right; Flashcards the number known first time.'} Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic.</p>` : '<p>No sessions finished yet.</p>'}
       <a class="btn" href="#/plan">🔒 Plan sessions (parent)</a></section>` + gWeakHTML();
   }
   /* the weak areas, by topic, for the Progress page */
   function gWeakHTML() {
     const all = Object.values(WK()).filter(w => weakItem(w));
-    if (!all.length) return `<section class="note"><h2>Weak areas</h2><p>None yet. Quiz questions answered wrongly and practice skills not right first time in guided sessions will show here.</p></section>`;
+    if (!all.length) return `<section class="note"><h2>Weak areas</h2><p>None yet. Quiz questions answered wrongly${SECTIONS.some(x => x.practice && x.practice.length) ? ' and practice skills not right first time' : ' and flashcards not known first time'} in guided sessions will show here.</p></section>`;
     const tops = [...new Set(all.map(w => w.s))].sort(gOrd);
     return `<section class="note"><h2>Weak areas</h2>
       <p class="small">From the guided sessions. Each one is cleared when it has been answered right on two different days. Review sessions practise them${+GP.every ? ` every ${GP.every}${['th', 'st', 'nd', 'rd'][GP.every] || 'th'} session` : ' (review sessions are turned off on the Plan page)'}.</p>
       ${tops.map(id => {
         const ws = all.filter(w => w.s === id), open = ws.filter(w => !w.fixed), fixed = ws.length - open.length;
         return `<div class="gweak"><h3>${BY[id].icon} ${esc(tname(id))} <small>${open.length} to clear${fixed ? ` · ✓ ${fixed} cleared` : ''}</small></h3>
-          ${open.length ? `<ul>${open.map(w => `<li>${w.k === 'q' ? 'Quiz' : 'Practice skill'}: ${fmt(w.r)} <small>– ${w.days.length ? 'right on 1 of 2 days' : 'not right yet'}${w.n > 1 ? ` · missed ${w.n}×` : ''}</small></li>`).join('')}</ul>` : ''}</div>`;
+          ${open.length ? `<ul>${open.map(w => `<li>${WKIND[w.k] || ''}: ${fmt(w.r)} <small>– ${w.days.length ? 'right on 1 of 2 days' : 'not right yet'}${w.n > 1 ? ` · missed ${w.n}×` : ''}</small></li>`).join('')}</ul>` : ''}</div>`;
       }).join('')}</section>`;
   }
 
@@ -1640,7 +1665,7 @@
     gStart() {
       const g = GD(), next = gUpcoming(); if (!next) return;
       const prev = g.log.length ? g.log[g.log.length - 1].ids : [];
-      g.cur = next.review ? { review: true, ids: next.ids, rq: next.rq, rp: next.rp, end: g.pos, steps: gReviewSteps(next), i: 0, t0: now(), res: {} }
+      g.cur = next.review ? { review: true, ids: next.ids, rq: next.rq, rp: next.rp, rc: next.rc || [], end: g.pos, steps: gReviewSteps(next), i: 0, t0: now(), res: {} }
         : { ids: next.ids, end: next.end, steps: gStepsFor(next.ids, prev), i: 0, t0: now(), res: {} };
       save(); viewToday(); window.scrollTo(0, 0);
     },
@@ -1667,7 +1692,7 @@
       else { m.textContent = 'That PIN is not right.'; inp.value = ''; inp.focus(); }
     },
     gForgot() {
-      if (confirm('Reset the PIN? This also clears the Combine, Skip and review choices. Revision progress and weak areas are kept.')) { GP = { pin: '', join: [], skip: [], every: 4, revOnly: [] }; saveG(); viewPlan(); }
+      if (confirm('Reset the PIN for every subject? This also clears the Combine, Skip and review choices for this subject. Revision progress and weak areas are kept.')) { GP = { pin: '', join: [], skip: [], every: 4, revOnly: [] }; saveG(); viewPlan(); }
     },
     gReviewNow() { GP.forceReview = true; saveG(); const y = window.scrollY; viewPlan(); window.scrollTo(0, y); },
     gNewPin() { GNEWPIN = true; viewPlan(); window.scrollTo(0, 0); },
