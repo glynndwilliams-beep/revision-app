@@ -243,6 +243,7 @@
     if (a !== 'plan') { GUNLOCK = false; GNEWPIN = false; } // the parent's plan page locks again as soon as you leave it
     if (G && a === 'today') return viewToday();
     if (G && a === 'plan') return viewPlan();
+    if (G && a === 'test') return viewTest();
     if (a === 's' && BY[b]) return viewSection(BY[b], c || 'notes');
     if (a === 'settings') return viewSettings();
     if (a === 'parent') return viewParent();
@@ -277,6 +278,7 @@
         <div class="quick">
           ${due ? `<a class="btn primary" href="#/mix/due">🃏 ${due} flashcard${due > 1 ? 's' : ''} ready to review</a>` : ''}
           <a class="btn" href="#/mix">🔀 Mix topics together</a>
+          ${G ? '<a class="btn" href="#/test">📝 Revise for a topic test</a>' : ''}
           ${PPX && PPX.part === part ? '<a class="btn" href="#/papers">🗂️ Past papers</a>' : ''}
         </div>
         ${groupsOf(p).map(g => `${g.name ? `<h2 class="grp">${esc(g.name)}</h2>` : ''}<div class="grid">${g.secs.map(secCard).join('')}</div>`).join('')}`
@@ -1210,6 +1212,33 @@
     return keep;
   }
 
+  /* ---------- revise for a topic test ---------- */
+  function viewTest() {
+    const t = TEST(), g = GD(), ticked = t ? t.ids : [];
+    const hint = 'Tick the topics on your test. The guided sessions will then mix them together, about 45 minutes at a time, until every topic is covered. After that, the normal sessions carry on where they left off.';
+    const status = t ? (() => { const grp = testGroups(t);
+        return `<section class="note"><h2>Test revision is set up</h2>
+          <p>${t.ids.filter(id => BY[id]).length} topics · <strong>${grp.length} session${grp.length > 1 ? 's' : ''} left</strong>${t.done.length ? ` · already covered: ${t.done.filter(id => BY[id]).map(id => esc(tname(id))).join(', ')}` : ''}.</p>
+          <button class="btn primary wide" data-act="tStart">▶ ${g.cur && g.cur.test ? 'Carry on with test revision' : 'Start test revision now'}</button>
+          <p class="small">It also starts from <strong>Start today's session</strong> on the topics page. To change the topics, tick them below and tap <strong>Set up test revision</strong> again.</p>
+          <button class="btn" data-act="tStop">Stop test revision</button></section>`; })()
+      : g.testDone ? `<p class="small">Last test revision finished on ${new Date(g.testDone.finished).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.</p>` : '';
+    app.innerHTML = topbar('#/part/' + G.part, 'All topics') + `
+      <div class="sec-h"><span class="sec-h-icon">📝</span><h1>Revise for a topic test</h1></div>
+      <div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>${status}
+      ${S.parts.filter(p => p.sections.length).map(p => `<h2 class="grp">${esc(p.title)} <button class="linkbtn" data-act="tAll" data-part="${p.id}">Select all</button></h2>
+        <div class="chks">${p.sections.map(s => `<label class="chk"><input type="checkbox" data-tsel="${s.id}" ${ticked.includes(s.id) ? 'checked' : ''}><span>${s.icon} ${s.code ? esc(s.code) + ' ' : ''}${esc(s.title)}</span></label>`).join('')}</div>`).join('')}
+      <div class="row2 sticky"><button class="btn primary" data-act="tSet">📝 Set up test revision</button></div>
+      <p class="saved center" id="tmsg" role="status">${tCountText()}</p>`;
+  }
+  const tTicked = () => [...document.querySelectorAll('[data-tsel]')].filter(b => b.checked).map(b => b.dataset.tsel);
+  function tCountText(ids) {
+    ids = ids || (document.querySelector('[data-tsel]') ? tTicked() : []);
+    if (!ids.length) return '';
+    const k = Math.ceil(ids.length / 3);
+    return `${ids.length} topic${ids.length > 1 ? 's' : ''} ticked → ${k} session${k > 1 ? 's' : ''} of about 45 minutes.`;
+  }
+
   /* ---------- mix topics ---------- */
   function viewMix(mode) {
     if (mode === 'due') {
@@ -1368,11 +1397,12 @@
     if (GP.forceReview) return true; // the parent asked for a review next
     const every = +GP.every || 0; if (!every) return false;
     const log = GD().log; let since = 0;
-    for (let i = log.length - 1; i >= 0 && !log[i].review; i--) since++;
+    for (let i = log.length - 1; i >= 0 && !log[i].review; i--) if (!log[i].test) since++;
     return since >= every - 1;
   }
   /* what the next session will be: a review when one is due (and there is something weak), otherwise the next topic(s) */
   function gUpcoming() {
+    const tst = gTestNext(); if (tst) return tst; // test revision pauses the normal plan
     const nrm = gSessions(GD().pos)[0];
     if (gReviewDue() || !nrm) { const rv = gReviewPlan(); if (rv) return rv; }
     return nrm || null;
@@ -1384,6 +1414,40 @@
     if (plan.rp.length) steps.push({ k: 'rprac', n: plan.pn });
     steps.push({ k: 'done' });
     return steps;
+  }
+  /* Test revision: anyone ticks the topics on a coming test. Each session mixes up to 3 of them (flashcards, quiz and practice
+     across the topics, then exam questions on each), with a warm-up on the ones already covered. The normal plan waits until
+     every ticked topic has been covered. P.guide.test = { ids, done, t0 } */
+  const TEST = () => { const t = GD().test; return t && Array.isArray(t.ids) && t.ids.some(id => BY[id]) ? t : null; };
+  const testLeft = t => t.ids.filter(id => BY[id] && !t.done.includes(id));
+  function testGroups(t) { // the sessions still to come, as groups of topics
+    const left = testLeft(t), out = []; let i = 0;
+    const k = Math.ceil(left.length / 3), size = k ? Math.ceil(left.length / k) : 0;
+    while (i < left.length) { out.push(left.slice(i, i + size)); i += size; }
+    return out;
+  }
+  function gTestNext() {
+    const t = TEST(); if (!t) return null;
+    const grp = testGroups(t);
+    return grp.length ? { test: true, ids: grp[0], left: grp.length, warm: t.done.filter(id => BY[id] && (BY[id].quiz || []).length) } : null;
+  }
+  function gTestSteps(plan) {
+    const secs = plan.ids.map(id => BY[id]), tot = k => secs.reduce((a, s) => a + ((s[k] || []).length), 0), T = Object.assign({ warm: 4, cards: 12, quiz: 12, prac: 8 }, G.test || {}), steps = [];
+    if (plan.warm.length) steps.push({ k: 'warm', ids: plan.warm, n: Math.min(T.warm, plan.warm.reduce((a, id) => a + BY[id].quiz.length, 0)) });
+    if (G.full.cards && tot('cards')) steps.push({ k: 'tcards', n: Math.min(T.cards, tot('cards')) });
+    if (tot('quiz')) steps.push({ k: 'tquiz', n: Math.min(T.quiz, tot('quiz')) });
+    if (G.full.prac && tot('practice')) steps.push({ k: 'tprac', n: T.prac });
+    const ex = plan.ids.length === 1 ? 3 : plan.ids.length === 2 ? 2 : 1;
+    secs.forEach(s => { if ((s.exam || []).length) steps.push({ k: 'exam', id: s.id, n: Math.min(ex, examGroups(s).length) }); });
+    steps.push({ k: 'done' });
+    return steps;
+  }
+  /* after a mixed step: the notes of any topic with a mistake in it, to look back at without leaving the session */
+  function lookBack(since, ids) {
+    const miss = [...new Set(Object.values(WK()).filter(w => !w.fixed && w.t >= since && ids.includes(w.s)).map(w => w.s))];
+    if (!miss.length) return '';
+    return `<div class="glook"><p><strong>📖 Look back at the notes</strong> for ${miss.length > 1 ? 'the topics' : 'the topic'} you made mistakes in – tap to open:</p>
+      ${miss.map(id => `<details class="gnotes"><summary>${BY[id].icon} ${esc(tname(id))}</summary>${(BY[id].notes || []).map(noteHTML).join('')}</details>`).join('')}</div>`;
   }
   const pinHash = t => 'h' + [...('revise|' + t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
   const tnum = id => GORDER.indexOf(id) + 1;
@@ -1405,7 +1469,7 @@
     }
     return out;
   }
-  const STEPNAME = { warm: ['🔥', 'Warm-up'], notes: ['📖', 'Learn'], quiz: ['✅', 'Quick check'], prac: [S.practiceIcon || '🧮', 'Practise'], exam: ['📝', 'Exam questions'], cards: ['🃏', 'Flashcards'], rcards: ['🃏', 'Weak flashcards'], rquiz: ['🔁', 'Weak questions'], rprac: ['🎯', 'Weak skills'], done: ['🌟', 'Done'] };
+  const STEPNAME = { warm: ['🔥', 'Warm-up'], notes: ['📖', 'Learn'], quiz: ['✅', 'Quick check'], prac: [S.practiceIcon || '🧮', 'Practise'], exam: ['📝', 'Exam questions'], cards: ['🃏', 'Flashcards'], rcards: ['🃏', 'Weak flashcards'], rquiz: ['🔁', 'Weak questions'], rprac: ['🎯', 'Weak skills'], tcards: ['🃏', 'Mixed flashcards'], tquiz: ['✅', 'Mixed quiz'], tprac: [S.practiceIcon || '🧮', 'Mixed practice'], done: ['🌟', 'Done'] };
   function todayCard() {
     const g = GD(), cur = g.cur, next = gUpcoming();
     if (cur) {
@@ -1413,6 +1477,7 @@
       return `<a class="btn primary wide gcard" href="#/today"><span class="gc-t">▶ Carry on with today's session</span><small>Step ${cur.i + 1} of ${cur.steps.length} · ${cur.ids.map(id => esc(tname(id))).join(' + ')}</small></a>`;
     }
     if (!next) return `<a class="btn wide gcard" href="#/today"><span class="gc-t">🏆 Every topic done!</span><small>Tap to start again from the first topic</small></a>`;
+    if (next.test) return `<a class="btn primary wide gcard" href="#/today"><span class="gc-t">▶ Start today's session</span><small>📝 Test revision: ${next.ids.map(id => esc(tname(id))).join(', ')}${next.left > 1 ? ` (${next.left} sessions left)` : ' (last one)'}</small></a>`;
     if (next.review) return `<a class="btn primary wide gcard" href="#/today"><span class="gc-t">▶ Start today's session</span><small>🔁 Review session: weak areas in ${next.ids.map(id => esc(tname(id))).join(', ')}</small></a>`;
     return `<a class="btn primary wide gcard" href="#/today"><span class="gc-t">▶ Start today's session</span><small>${next.ids.map(id => `Topic ${tnum(id)} of ${GORDER.length}: ${esc(tname(id))}`).join(' + ')}</small></a>`;
   }
@@ -1442,6 +1507,16 @@
           <button class="btn primary wide" data-act="gRestart">Start again from the first topic</button></div></main>`;
         return;
       }
+      if (next.test) {
+        const steps = gTestSteps(next);
+        const say = `Test revision. Today mixes questions on ${next.ids.map(tname).join(', ')}. ` + (next.warm.length ? 'It starts with a warm-up on the topics you have already revised. ' : '') + 'There are no notes to read first. If you make mistakes, you can look back at the notes after each step.';
+        app.innerHTML = top + `<main class="pane">
+          <div class="intro"><p>📝 <strong>Test revision.</strong> Today mixes questions on the topics below${next.warm.length ? ', after a warm-up on the ones you\'ve already revised' : ''}. There are no notes to read first – if you make mistakes, you can look back at the notes after each step. ${next.left > 1 ? `This is one of ${next.left} test sessions still to do.` : 'This is the last test session.'}</p>${sayBtn(say)}</div>
+          ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Test topic</small>${esc(tname(id))}</span></div>`).join('')}
+          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]} <small>(${x.n} ${/cards/.test(x.k) ? 'card' : 'question'}${x.n > 1 ? 's' : ''}${x.k === 'exam' && next.ids.length > 1 ? ' · ' + esc(tname(x.id)) : x.k === 'warm' ? ' on topics already revised' : ''})</small></li>`).join('')}</ol>
+          <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
+        return;
+      }
       if (next.review) {
         const steps = gReviewSteps(next);
         const say = 'Review session. Today you go back over things you found hard before. Get each one right on two different days and it is cleared. Do each step, then tap Next.';
@@ -1468,7 +1543,10 @@
     if (st.k === 'done') return gFinish(top);
     const next = `<button class="btn primary wide" data-act="gNext">${cur.i + 2 < cur.steps.length ? 'Next step →' : 'Finish →'}</button>`;
     let intro = '';
-    if (st.k === 'warm') intro = `Warm-up: ${st.n} quick questions on last time's topic${st.ids.length > 1 ? 's' : ''} (${st.ids.map(tname).join(' and ')}), to check you still remember.`;
+    if (st.k === 'warm') intro = cur.test ? `Warm-up: ${st.n} quick questions on the test topics you have already revised, to check you still remember.` : `Warm-up: ${st.n} quick questions on last time's topic${st.ids.length > 1 ? 's' : ''} (${st.ids.map(tname).join(' and ')}), to check you still remember.`;
+    if (st.k === 'tcards') intro = `Mixed flashcards: ${st.n} cards on ${cur.ids.map(tname).join(', ')}. Say the answer out loud, then turn the card over and be honest – did you know it?`;
+    if (st.k === 'tquiz') intro = `Mixed quiz: ${st.n} questions on ${cur.ids.map(tname).join(', ')}.`;
+    if (st.k === 'tprac') intro = `Mixed practice: ${st.n} questions on ${cur.ids.map(tname).join(', ')}. Use paper for working out. Stuck? Tap Hint.`;
     if (st.k === 'cards') intro = `Flashcards: ${st.n} cards on **${s.title}**. Say the answer out loud, then turn the card over and be honest – did you know it?`;
     if (st.k === 'rcards') intro = `Weak flashcards: ${st.n} card${st.n > 1 ? 's' : ''} you didn't know before. Say the answer, then turn the card over.`;
     if (st.k === 'rquiz') intro = `Weak questions: ${st.n} quiz question${st.n > 1 ? 's' : ''} you got wrong before. Read each one carefully.`;
@@ -1486,6 +1564,15 @@
       QS = { items: buildQuiz(secs, st.n), i: 0, score: 0, pane: gp, single: null, secs, wrong: [], answered: false, gw: true,
         onDone: (sc, n) => { cur.res.warm = [sc, n]; save(); return stepDone(); } };
       return drawQ();
+    }
+    if (st.k === 'tcards' || st.k === 'tquiz' || st.k === 'tprac') {
+      const secs = cur.ids.map(id => BY[id]).filter(Boolean), since = now(), mix = cur.res.mix = cur.res.mix || {};
+      const doneMix = key => (sc, n) => { mix[key] = [sc, n]; save(); return lookBack(since, cur.ids) + stepDone(); };
+      if (st.k === 'tcards') { CS = Object.assign(buildCards(secs, 'all', st.n), { pane: gp, gw: true, onDone: doneMix('cards') }); return drawCard(); }
+      if (st.k === 'tquiz') { QS = { items: buildQuiz(secs, st.n), i: 0, score: 0, pane: gp, single: null, secs, wrong: [], answered: false, gw: true, onDone: doneMix('quiz') }; return drawQ(); }
+      secs.forEach(x => touch(x));
+      PR = { pane: gp, s: null, secs, gens: [].concat(...secs.map(x => (x.practice || []).map(g2 => ({ s: x, g: g2 })))), round: st.n, gw: true, onDone: doneMix('prac') };
+      return prStart(-1);
     }
     if (st.k === 'rcards') {
       const W = WK(), secs = cur.ids.map(id => BY[id]).filter(Boolean);
@@ -1552,6 +1639,7 @@
   function gFinish(top) {
     const g = GD(), cur = g.cur, t1 = now();
     if (cur.review) return gFinishReview(top, g, cur, t1);
+    if (cur.test) return gFinishTest(top, g, cur, t1);
     const sum = id => { const x = cur.res[id] || {}, ex = Object.values(x.ex || {}); return { cards: x.cards || null, quiz: x.quiz || null, prac: x.prac || null, exam: ex.length ? [ex.reduce((a, e) => a + e[0], 0), ex.reduce((a, e) => a + e[1], 0)] : null }; };
     const entry = { t0: cur.t0, t1, ids: cur.ids, warm: cur.res.warm || null, by: {} };
     cur.ids.forEach(id => { entry.by[id] = sum(id); });
@@ -1568,7 +1656,26 @@
       <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
     window.scrollTo(0, 0);
   }
-  const gNextLine = nxt => nxt ? `<p class="small">Next time: ${nxt.review ? '🔁 a review of weak areas' : nxt.ids.map(id => esc(tname(id))).join(' + ')}</p>` : '<p class="small">That was the last topic! 🏆</p>';
+  function gFinishTest(top, g, cur, t1) {
+    const ex = id => { const v = Object.values((cur.res[id] || {}).ex || {}); return v.length ? [v.reduce((a, e) => a + e[0], 0), v.reduce((a, e) => a + e[1], 0)] : null; };
+    const mix = cur.res.mix || {}, entry = { t0: cur.t0, t1, ids: cur.ids, test: true, warm: cur.res.warm || null, mix, by: {} };
+    cur.ids.forEach(id => { entry.by[id] = { exam: ex(id) }; });
+    g.log.push(entry); g.cur = null;
+    const t = TEST(); if (t) { cur.ids.forEach(id => { if (!t.done.includes(id)) t.done.push(id); }); }
+    const finished = t && !testLeft(t).length; if (finished) { t.finished = now(); g.testDone = t; delete g.test; }
+    save(); touch();
+    const nxt = gUpcoming();
+    const line = (lab, v) => v ? `<li>${lab}: <strong>${v[0]} out of ${v[1]}</strong></li>` : '';
+    app.innerHTML = top + `<main class="pane"><div class="done">
+      <p class="big">🌟 Session finished!</p>
+      <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
+      <ul class="gres">${line('Warm-up', entry.warm)}${line('Flashcards known', mix.cards)}${line('Mixed quiz', mix.quiz)}${line('Practice (right first time)', mix.prac)}${cur.ids.map(id => line('Exam marks · ' + esc(tname(id)), entry.by[id].exam)).join('')}</ul>
+      ${finished ? `<p>🎉 <strong>Test revision done</strong> – every topic on the test has been covered. Good luck in the test!</p>` : ''}
+      ${gNextLine(nxt)}
+      <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
+    window.scrollTo(0, 0);
+  }
+  const gNextLine = nxt => nxt ? `<p class="small">Next time: ${nxt.test ? '📝 test revision on ' + nxt.ids.map(id => esc(tname(id))).join(', ') : nxt.review ? '🔁 a review of weak areas' : nxt.ids.map(id => esc(tname(id))).join(' + ')}</p>` : '<p class="small">That was the last topic! 🏆</p>';
   function gFinishReview(top, g, cur, t1) {
     const W = WK(), keys = cur.rq.concat(cur.rp, cur.rc || []), cleared = keys.filter(k => W[k] && W[k].fixed && W[k].fixed >= cur.t0).length;
     const entry = { t0: cur.t0, t1, ids: cur.ids, review: true, rq: cur.res.rquiz || null, rp: cur.res.rprac || null, rc: cur.res.rcards || null, cleared };
@@ -1638,13 +1745,13 @@
     const fr = v => v ? `${v[0]}/${v[1]}` : '–';
     const HASP = SECTIONS.some(x => x.practice && x.practice.length), HASC = !!G.full.cards;
     const cols = [['Quiz', 'quiz']].concat(HASC ? [['Flashcards', 'cards']] : [], HASP ? [['Practice', 'prac']] : [], [['Exam', 'exam']]);
-    const per = (e, k) => e.review ? (k === 'quiz' ? fr(e.rq) : k === 'prac' ? fr(e.rp) : k === 'cards' ? fr(e.rc) : '–') : e.ids.map(id => fr((e.by[id] || {})[k])).join(' · ');
+    const per = (e, k) => e.test && k !== 'exam' ? fr((e.mix || {})[k]) : e.review ? (k === 'quiz' ? fr(e.rq) : k === 'prac' ? fr(e.rp) : k === 'cards' ? fr(e.rc) : '–') : e.ids.map(id => fr((e.by[id] || {})[k])).join(' · ');
     const mins = e => { const m = Math.round((e.t1 - e.t0) / 60000); return m > 180 ? 'Over 2 visits' : m + ' min'; };
     return `<section class="note"><h2>Guided sessions</h2>
-      <p>${g.cur ? `<strong>In progress:</strong> ${g.cur.ids.map(id => esc(tname(id))).join(' + ')} (step ${g.cur.i + 1} of ${g.cur.steps.length})` : next ? `<strong>Next session:</strong> ${next.review ? '🔁 review of weak areas in ' + next.ids.map(id => esc(tname(id))).join(', ') : next.ids.map(id => esc(tname(id))).join(' + ')}` : 'Every topic has been done.'}</p>
+      <p>${g.cur ? `<strong>In progress:</strong> ${g.cur.ids.map(id => esc(tname(id))).join(' + ')} (step ${g.cur.i + 1} of ${g.cur.steps.length})` : next ? `<strong>Next session:</strong> ${next.test ? '📝 test revision on ' + next.ids.map(id => esc(tname(id))).join(', ') : next.review ? '🔁 review of weak areas in ' + next.ids.map(id => esc(tname(id))).join(', ') : next.ids.map(id => esc(tname(id))).join(' + ')}` : 'Every topic has been done.'}</p>
       ${log.length ? `<div class="tablewrap"><table class="glog"><thead><tr><th>Date</th><th>Topics</th><th>Time</th><th>Warm-up</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
-        ${log.map(e => `<tr><th scope="row">${new Date(e.t0).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${e.review ? '🔁 <strong>Review:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') + (e.cleared ? ` <small>(${e.cleared} cleared)</small>` : '') : e.ids.map(id => esc(tname(id))).join(' + ') + (e.ids.length > 1 ? ' <small>(combined)</small>' : '')}</td><td>${mins(e)}</td><td>${fr(e.warm)}</td>${cols.map(c => `<td>${per(e, c[1])}</td>`).join('')}</tr>`).join('')}
-        </tbody></table></div><p class="small">Quiz shows the number right${HASC ? ', Flashcards the number known first time' : ''}${HASP ? ', Practice the number right first time' : ''}. Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic.</p>` : '<p>No sessions finished yet.</p>'}
+        ${log.map(e => `<tr><th scope="row">${new Date(e.t0).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${e.test ? '📝 <strong>Test revision:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') : e.review ? '🔁 <strong>Review:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') + (e.cleared ? ` <small>(${e.cleared} cleared)</small>` : '') : e.ids.map(id => esc(tname(id))).join(' + ') + (e.ids.length > 1 ? ' <small>(combined)</small>' : '')}</td><td>${mins(e)}</td><td>${fr(e.warm)}</td>${cols.map(c => `<td>${per(e, c[1])}</td>`).join('')}</tr>`).join('')}
+        </tbody></table></div><p class="small">Quiz shows the number right${HASC ? ', Flashcards the number known first time' : ''}${HASP ? ', Practice the number right first time' : ''}. Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic; test revision sessions show one mixed score, and exam marks per topic.</p>` : '<p>No sessions finished yet.</p>'}
       <a class="btn" href="#/plan">🔒 Plan sessions (parent)</a></section>` + gWeakHTML();
   }
   /* the weak areas, by topic, for the Progress page */
@@ -1666,7 +1773,8 @@
     gStart() {
       const g = GD(), next = gUpcoming(); if (!next) return;
       const prev = g.log.length ? g.log[g.log.length - 1].ids : [];
-      g.cur = next.review ? { review: true, ids: next.ids, rq: next.rq, rp: next.rp, rc: next.rc || [], end: g.pos, steps: gReviewSteps(next), i: 0, t0: now(), res: {} }
+      g.cur = next.test ? { test: true, ids: next.ids, end: g.pos, steps: gTestSteps(next), i: 0, t0: now(), res: {} }
+        : next.review ? { review: true, ids: next.ids, rq: next.rq, rp: next.rp, rc: next.rc || [], end: g.pos, steps: gReviewSteps(next), i: 0, t0: now(), res: {} }
         : { ids: next.ids, end: next.end, steps: gStepsFor(next.ids, prev), i: 0, t0: now(), res: {} };
       save(); viewToday(); window.scrollTo(0, 0);
     },
@@ -1679,6 +1787,33 @@
         return;
       }
       cur.i = Math.min(cur.i + 1, cur.steps.length - 1); save(); viewToday(); window.scrollTo(0, 0);
+    },
+    tAll(el) {
+      const p = partOf(el.dataset.part), boxes = p.sections.map(s => document.querySelector(`[data-tsel="${s.id}"]`)).filter(Boolean);
+      const on = !boxes.every(b => b.checked); boxes.forEach(b => { b.checked = on; });
+      document.getElementById('tmsg').textContent = tCountText();
+    },
+    tSet() {
+      const ids = tTicked(), m = document.getElementById('tmsg');
+      if (!ids.length) { m.textContent = 'Tick at least one topic first.'; return; }
+      const g = GD(), old = TEST();
+      g.test = { ids, done: old ? old.done.filter(id => ids.includes(id)) : [], t0: now() };
+      save(); viewTest(); window.scrollTo(0, 0);
+      document.getElementById('tmsg').textContent = '✓ Set up. Tap Start test revision now (above) to begin.';
+    },
+    tStart() { // launch the test revision straight from its set-up page
+      const g = GD(); if (!TEST()) return;
+      if (g.cur && !g.cur.test) {
+        if (!confirm('A normal session is half-done. Start test revision instead? The half-done session will start again from its beginning later.')) return;
+        g.cur = null;
+      }
+      if (!g.cur) { const next = gUpcoming(); if (!next || !next.test) return; g.cur = { test: true, ids: next.ids, end: g.pos, steps: gTestSteps(next), i: 0, t0: now(), res: {} }; save(); }
+      location.hash = '#/today';
+    },
+    tStop() {
+      if (!confirm('Stop test revision? The normal sessions will carry on where they left off.')) return;
+      const g = GD(); delete g.test; if (g.cur && g.cur.test) g.cur = null; // a test session half-done is dropped too
+      save(); viewTest(); window.scrollTo(0, 0);
     },
     gRestart() { const g = GD(); g.pos = 0; g.cur = null; save(); viewToday(); },
     gSetPin() {
@@ -1819,6 +1954,7 @@
     if (k) { SET[k] = k === 'rate' ? +e.target.value : e.target.value; saveSet(); }
     if (e.target.dataset && e.target.dataset.mix) readMix();
     const ds = e.target.dataset || {};
+    if (G && ds.tsel) { const m = document.getElementById('tmsg'); if (m) m.textContent = tCountText(); return; }
     if (G && GUNLOCK && (ds.gjoin || ds.gskip || ds.gstart || ds.gevery || ds.grev)) { // the parent's plan page
       if (ds.gstart) { const v = +e.target.value; if (!isNaN(v)) { GD().pos = v; save(); } }
       else if (ds.gevery) { GP.every = +e.target.value || 0; saveG(); }

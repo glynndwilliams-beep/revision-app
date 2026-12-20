@@ -438,3 +438,8 @@ sup { font-size: .7em; line-height: 0; }
 .gweak ul { margin: .2em 0; padding-left: 1.3em; }
 .gweak li { margin: .3em 0; }
 .gweak li small { color: var(--muted); }
+.glook { margin: 1em 0; text-align: left; }
+.gnotes { border: 2px solid var(--line, #ddd); border-radius: 12px; margin: .5em 0; background: var(--card, #fff); }
+.gnotes > summary { cursor: pointer; padding: .7em 1em; font-weight: 700; min-height: 44px; }
+.gnotes[open] > summary { border-bottom: 1px solid var(--line, #ddd); }
+.gnotes .note { margin: .6em; }
