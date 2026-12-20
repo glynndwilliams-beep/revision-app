@@ -17,6 +17,15 @@ window.SUBJECT = {
     }
   ],
   examPick: 3, // the Exam Qs tab shows 3 questions at a time, picked at random from each topic's bank
+  /* Guided sessions (see shared/engine.js): the "Start today's session" button on the Year 9 page works through these topics
+     in order, one per 45-minute session: warm-up, notes, flashcards, quick check, practice calculations (where the topic has them)
+     and exam questions. full = one topic in a session; half = each topic when a parent combines two in one session. */
+  guided: {
+    part: 'ks3',
+    order: ['k-speed', 'k-forces', 'k-pressure', 'k-energy', 'k-heating', 'k-sound', 'k-light', 'k-circuits', 'k-magnets', 'k-matter', 'k-space'],
+    full: { warm: 4, cards: 9, quiz: 12, prac: 6, exam: 3 },
+    half: { cards: 5, quiz: 4, prac: 3, exam: 2 }
+  },
   diagrams: {},
 
   /* Read-aloud rules for physics units and symbols. Runs before the shared rules. */

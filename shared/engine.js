@@ -1425,7 +1425,7 @@
       if ((s.notes || []).length) steps.push({ k: 'notes', id });
       if (c.cards && (s.cards || []).length) steps.push({ k: 'cards', id, n: Math.min(c.cards, s.cards.length) });
       if ((s.quiz || []).length) steps.push({ k: 'quiz', id, n: Math.min(c.quiz, s.quiz.length) });
-      if ((s.practice || []).length) steps.push({ k: 'prac', id, n: c.prac });
+      if (c.prac && (s.practice || []).length) steps.push({ k: 'prac', id, n: c.prac });
       if ((s.exam || []).length) steps.push({ k: 'exam', id, n: Math.min(c.exam, examGroups(s).length) });
     });
     steps.push({ k: 'done' });
@@ -1620,7 +1620,7 @@
         <div class="gchk"><label><input type="checkbox" data-gjoin="${esc(id)}" ${GP.join.includes(id) ? 'checked' : ''} ${i === GORDER.length - 1 ? 'disabled' : ''}> Combine with next</label>
         <label><input type="checkbox" data-gskip="${esc(id)}" ${GP.skip.includes(id) ? 'checked' : ''}> Skip</label></div></div>`).join('')}</div>
       <section class="note"><h2>Review sessions</h2>
-        <p>A review session goes back over the ${G.full.cards ? 'flashcards and quiz questions' : 'quiz questions and practice skills'} your child got wrong in earlier sessions (${G.full.cards ? 'up to 12 of each' : 'up to 12 questions and 6 skills'}, about 45 minutes). Each one is cleared when it has been answered right on two different days.</p>
+        <p>A review session goes back over the ${[G.full.cards && 'flashcards', 'quiz questions', SECTIONS.some(x => x.practice && x.practice.length) && 'practice skills'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} your child got wrong in earlier sessions (${[G.full.cards && 'up to 12 flashcards', 'up to 12 questions', SECTIONS.some(x => x.practice && x.practice.length) && 'up to 6 skills'].filter(Boolean).join(', ')}). Each one is cleared when it has been answered right on two different days.</p>
         <label class="lbl" for="geverysel">How often</label>
         <select id="geverysel" data-gevery="1">${[[0, 'Off – no review sessions'], [2, 'Every 2nd session'], [3, 'Every 3rd session'], [4, 'Every 4th session'], [5, 'Every 5th session'], [6, 'Every 6th session']].map(([v, l]) => `<option value="${v}" ${+GP.every === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
         ${(() => { const W = weakOpen(), tops = [...new Set(W.map(([, w]) => w.s))].sort(gOrd);
@@ -1636,20 +1636,21 @@
   function gLogHTML() {
     const g = GD(), log = g.log.slice().reverse().slice(0, 40), next = gUpcoming();
     const fr = v => v ? `${v[0]}/${v[1]}` : '–';
-    const HASP = SECTIONS.some(x => x.practice && x.practice.length), PK = HASP ? 'prac' : 'cards';
+    const HASP = SECTIONS.some(x => x.practice && x.practice.length), HASC = !!G.full.cards;
+    const cols = [['Quiz', 'quiz']].concat(HASC ? [['Flashcards', 'cards']] : [], HASP ? [['Practice', 'prac']] : [], [['Exam', 'exam']]);
     const per = (e, k) => e.review ? (k === 'quiz' ? fr(e.rq) : k === 'prac' ? fr(e.rp) : k === 'cards' ? fr(e.rc) : '–') : e.ids.map(id => fr((e.by[id] || {})[k])).join(' · ');
     const mins = e => { const m = Math.round((e.t1 - e.t0) / 60000); return m > 180 ? 'Over 2 visits' : m + ' min'; };
     return `<section class="note"><h2>Guided sessions</h2>
       <p>${g.cur ? `<strong>In progress:</strong> ${g.cur.ids.map(id => esc(tname(id))).join(' + ')} (step ${g.cur.i + 1} of ${g.cur.steps.length})` : next ? `<strong>Next session:</strong> ${next.review ? '🔁 review of weak areas in ' + next.ids.map(id => esc(tname(id))).join(', ') : next.ids.map(id => esc(tname(id))).join(' + ')}` : 'Every topic has been done.'}</p>
-      ${log.length ? `<div class="tablewrap"><table class="glog"><thead><tr><th>Date</th><th>Topics</th><th>Time</th><th>Warm-up</th><th>Quiz</th><th>${HASP ? 'Practice' : 'Flashcards'}</th><th>Exam</th></tr></thead><tbody>
-        ${log.map(e => `<tr><th scope="row">${new Date(e.t0).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${e.review ? '🔁 <strong>Review:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') + (e.cleared ? ` <small>(${e.cleared} cleared)</small>` : '') : e.ids.map(id => esc(tname(id))).join(' + ') + (e.ids.length > 1 ? ' <small>(combined)</small>' : '')}</td><td>${mins(e)}</td><td>${fr(e.warm)}</td><td>${per(e, 'quiz')}</td><td>${per(e, PK)}</td><td>${per(e, 'exam')}</td></tr>`).join('')}
-        </tbody></table></div><p class="small">${HASP ? 'Quiz and Practice show the number right first time.' : 'Quiz shows the number right; Flashcards the number known first time.'} Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic.</p>` : '<p>No sessions finished yet.</p>'}
+      ${log.length ? `<div class="tablewrap"><table class="glog"><thead><tr><th>Date</th><th>Topics</th><th>Time</th><th>Warm-up</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
+        ${log.map(e => `<tr><th scope="row">${new Date(e.t0).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${e.review ? '🔁 <strong>Review:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') + (e.cleared ? ` <small>(${e.cleared} cleared)</small>` : '') : e.ids.map(id => esc(tname(id))).join(' + ') + (e.ids.length > 1 ? ' <small>(combined)</small>' : '')}</td><td>${mins(e)}</td><td>${fr(e.warm)}</td>${cols.map(c => `<td>${per(e, c[1])}</td>`).join('')}</tr>`).join('')}
+        </tbody></table></div><p class="small">Quiz shows the number right${HASC ? ', Flashcards the number known first time' : ''}${HASP ? ', Practice the number right first time' : ''}. Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic.</p>` : '<p>No sessions finished yet.</p>'}
       <a class="btn" href="#/plan">🔒 Plan sessions (parent)</a></section>` + gWeakHTML();
   }
   /* the weak areas, by topic, for the Progress page */
   function gWeakHTML() {
     const all = Object.values(WK()).filter(w => weakItem(w));
-    if (!all.length) return `<section class="note"><h2>Weak areas</h2><p>None yet. Quiz questions answered wrongly${SECTIONS.some(x => x.practice && x.practice.length) ? ' and practice skills not right first time' : ' and flashcards not known first time'} in guided sessions will show here.</p></section>`;
+    if (!all.length) return `<section class="note"><h2>Weak areas</h2><p>None yet. Quiz questions answered wrongly${G.full.cards ? ', flashcards not known first time' : ''}${SECTIONS.some(x => x.practice && x.practice.length) ? ' and practice skills not right first time' : ''} in guided sessions will show here.</p></section>`;
     const tops = [...new Set(all.map(w => w.s))].sort(gOrd);
     return `<section class="note"><h2>Weak areas</h2>
       <p class="small">From the guided sessions. Each one is cleared when it has been answered right on two different days. Review sessions practise them${+GP.every ? ` every ${GP.every}${['th', 'st', 'nd', 'rd'][GP.every] || 'th'} session` : ' (review sessions are turned off on the Plan page)'}.</p>
