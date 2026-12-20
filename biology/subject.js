@@ -16,6 +16,15 @@ window.SUBJECT = {
     }
   ],
   examPick: 3, // the Exam Qs tab shows 3 questions at a time, picked at random from each topic's bank
+  /* Guided sessions (see shared/engine.js): the "Start today's session" button on the Year 9 page works through these topics
+     in order, one per 45-minute session. Biology has no Practice tab, so each session uses the topic's flashcards instead.
+     full = one topic in a session; half = each topic when a parent combines two in one session. */
+  guided: {
+    part: 'ks3',
+    order: ['cells', 'skeleton', 'digestion', 'breathing', 'respiration', 'drugs', 'reproduction', 'photosynthesis', 'ecosystems', 'inheritance'],
+    full: { warm: 4, cards: 12, quiz: 12, exam: 3 },
+    half: { cards: 6, quiz: 6, exam: 2 }
+  },
   diagrams: {}
 };
 
