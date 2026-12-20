@@ -18,6 +18,18 @@ window.SUBJECT = {
     }
   ],
   examPick: 3, // the Exam Qs tab shows 3 questions at a time, picked at random from each topic's bank
+  /* Guided sessions (see shared/engine.js): the "Start today's session" button on the Year 9 page works through these topics
+     in order. Three IGCSE sections are included because they are often taught in Year 9 and the KS3 list doesn't cover them.
+     full = one topic in a 45-minute session; half = each topic when a parent combines two in one session. */
+  guided: {
+    part: 'ks3',
+    order: ['rounding', 'negatives', 'primes', 'fractions', 'percentages', 'powers', 'ratio', 'sets',
+      'expressions', 'equations', 'simul', 'formulae', 'sequences', 'graphs', 'quadgraphs', 'measures',
+      'angles', 'constructions', 'bearings', 'area', 'sectors', 'shapes3d', 'volume', 'pythagoras', 'trig', 'transform',
+      'probability', 'statistics'],
+    full: { warm: 4, quiz: 12, prac: 8, exam: 3 },
+    half: { quiz: 6, prac: 4, exam: 2 }
+  },
   diagrams: {},
 
   /* Read-aloud rules for maths symbols. Runs before the shared rules. */

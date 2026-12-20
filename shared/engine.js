@@ -9,7 +9,7 @@
   const KEY = 'revise.' + S.id + '.v1';
   const SETKEY = 'revise.settings.v1'; // shared by all subjects on the same site
 
-  const blankProgress = () => ({ cards: {}, quiz: {}, qres: {}, exam: {}, notes: {}, words: {}, activity: {}, days: {}, tl: {}, essay: {}, prac: {}, past: {} });
+  const blankProgress = () => ({ cards: {}, quiz: {}, qres: {}, exam: {}, notes: {}, words: {}, activity: {}, days: {}, tl: {}, essay: {}, prac: {}, past: {}, guide: { pos: 0, cur: null, log: [] } });
   let P = Object.assign(blankProgress(), load(KEY));
   let SET = Object.assign({ tint: 'cream', size: 2, spacing: 1, font: 'verdana', rate: 0.9, voice: '', part: '', mix: [] }, load(SETKEY));
   if (!Array.isArray(SET.mix)) SET.mix = [];
@@ -240,6 +240,9 @@
     SAY = []; SAYBASE = 0;
     const [a, b, c] = location.hash.replace(/^#\/?/, '').split('/');
     window.scrollTo(0, 0);
+    if (a !== 'plan') { GUNLOCK = false; GNEWPIN = false; } // the parent's plan page locks again as soon as you leave it
+    if (G && a === 'today') return viewToday();
+    if (G && a === 'plan') return viewPlan();
     if (a === 's' && BY[b]) return viewSection(BY[b], c || 'notes');
     if (a === 'settings') return viewSettings();
     if (a === 'parent') return viewParent();
@@ -268,6 +271,7 @@
     const due = dueCount(p.sections);
     app.innerHTML = topbar() + `
       ${S.parts.length < 2 ? '' : `<div class="parts" role="tablist">${S.parts.map(x => `<a role="tab" aria-selected="${x.id === part}" class="part ${x.id === part ? 'on' : ''}" href="#/part/${x.id}">${esc(x.title)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</a>`).join('')}</div>`}
+      ${G && G.part === part ? todayCard() : ''}
       ${p.intro ? `<div class="intro"><p>${fmt(p.intro)}</p>${sayBtn(p.intro)}</div>` : ''}
       ${p.sections.length ? `
         <div class="quick">
@@ -501,6 +505,7 @@
     ok ? r.right++ : r.wrong++;
     r.last = ok ? 1 : 0; r.t = now();
     P.qres[it.id] = r;
+    if (QS.gw) gWeakMark('q', it.s.id, it.q.q, ok); // guided sessions remember weak questions
     if (ok) QS.score++; else QS.wrong.push(it);
     QS.lastRight = ok; QS.answered = true;
     touch(it.s);
@@ -521,8 +526,8 @@
         const ans = q.type === 'match' ? q.pairs.map(p => plain(p[0]) + ' → ' + plain(p[1])).join('; ') : q.type === 'tf' ? (q.answer ? 'True' : 'False') : plain(q.options[q.answer]);
         return `<div class="rv"><p class="rv-q">${fmt(q.q)}</p><p class="rv-a">Answer: <strong>${esc(ans)}</strong></p>${sayBtn(plain(q.q) + ' Answer: ' + ans)}</div>`;
       }).join('')}</div>` : ''}
-      <div class="row2"><button class="btn" data-act="quizAgain">Try another quiz</button>
-      ${QS.back ? `<a class="btn primary" href="${QS.back}">Back</a>` : QS.single ? (() => { const t = tabsFor(QS.single), i = t.findIndex(x => x[0] === 'quiz'), n = t[i + 1]; return n ? `<a class="btn primary" href="#/s/${QS.single.id}/${n[0]}">${n[1]} →</a>` : ''; })() : `<a class="btn primary" href="#/">Back to topics</a>`}</div></div>`;
+      ${QS.onDone ? QS.onDone(sc, n) : `<div class="row2"><button class="btn" data-act="quizAgain">Try another quiz</button>
+      ${QS.back ? `<a class="btn primary" href="${QS.back}">Back</a>` : QS.single ? (() => { const t = tabsFor(QS.single), i = t.findIndex(x => x[0] === 'quiz'), n = t[i + 1]; return n ? `<a class="btn primary" href="#/s/${QS.single.id}/${n[0]}">${n[1]} →</a>` : ''; })() : `<a class="btn primary" href="#/">Back to topics</a>`}</div>`}</div>`;
   }
 
   /* ---------- practice: made-up-fresh questions with a keypad (Maths) ----------
@@ -703,8 +708,9 @@
     const c = PR.cur, q = c.q, pane = PR.pane;
     SAY.length = SAYBASE;
     const t = q.type || 'num';
-    const head = `<div class="count"><span>Question ${PR.n + 1} of ${ROUND}</span>${PR.secs.length > 1 ? `<span class="from">${esc(c.s.title)}</span>` : `<span class="from">${fmt(c.g.title)}</span>`}</div>
-      <div class="progress" aria-hidden="true"><span style="width:${(PR.n / ROUND) * 100}%"></span></div>`;
+    const RN = PR.round || ROUND;
+    const head = `<div class="count"><span>Question ${PR.n + 1} of ${RN}</span>${PR.secs.length > 1 ? `<span class="from">${esc(c.s.title)}</span>` : `<span class="from">${fmt(c.g.title)}</span>`}</div>
+      <div class="progress" aria-hidden="true"><span style="width:${(PR.n / RN) * 100}%"></span></div>`;
     const qsay = (q.say || plain(q.q)) + (t === 'choice' ? ' ' + q.order.map((k, j) => 'ABCD'[j] + ': ' + plain(q.options[k])).join('. ') + '.' : '');
     const card = `<div class="qcard"><p class="qq">${fmt(q.q)}</p>${sayBtn(qsay)}</div>${q.svg ? `<figure class="diagram">${q.svg}</figure>` : ''}`;
     const steps = `<div class="model"><div class="fb-h"><h3>Method</h3>${sayBtn(q.steps.map(sentence).join(' '))}</div><ol class="steps-list">${q.steps.map(x => `<li>${fmt(x)}</li>`).join('')}</ol></div>`;
@@ -733,7 +739,7 @@
       const head2 = ok ? (c.tries ? '✓ Got it!' : '✓ Correct!') : 'Here’s how to do it.';
       fb = `<div class="feedback ${ok ? 'ok' : 'no'}"><div class="fb-h"><p class="fb-title">${head2}</p>${sayBtn(head2 + ' The answer is ' + plain(showAns(q)) + (q.unit ? ' ' + q.unit : '') + '.')}</div>
         <p>Answer: <strong>${fmt(showAns(q))}${q.unit ? ' ' + esc(q.unit) : ''}</strong></p></div>${steps}
-        <button class="btn primary wide" data-act="prNext">${PR.n + 1 < ROUND ? 'Next question →' : 'See how I did →'}</button>`;
+        <button class="btn primary wide" data-act="prNext">${PR.n + 1 < RN ? 'Next question →' : 'See how I did →'}</button>`;
     }
     pane.innerHTML = head + card + body + `<div id="fb">${fb}</div>`;
     if (done || c.msg) document.getElementById('fb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -743,10 +749,12 @@
     if (res === 'right') {
       c.state = 'right';
       if (!c.tries) PR.first++;
+      if (PR.gw && !c.tries) gWeakMark('p', c.s.id, c.g.title, true);
       PR.byS[c.s.id] = PR.byS[c.s.id] || [0, 0];
       PR.byS[c.s.id][0] += c.tries ? 0 : 1; PR.byS[c.s.id][1]++;
     } else if (res === 'wrong') {
       c.tries++;
+      if (PR.gw && c.tries === 1) gWeakMark('p', c.s.id, c.g.title, false); // not right first time: a weak skill
       if (c.tries >= 2) { c.state = 'show'; PR.byS[c.s.id] = PR.byS[c.s.id] || [0, 0]; PR.byS[c.s.id][1]++; }
       else { c.msg = c.input ? `Not quite (you put ${c.input}). Have another go – here’s a hint.` : 'Not quite – have another go. Here’s a hint.'; c.hint = true; c.input = ''; }
     } else if (res !== 'empty') { c.msg = res; }
@@ -754,16 +762,16 @@
     drawPr();
   }
   function prSummary() {
-    const sc = PR.first / ROUND;
+    const RN = PR.round || ROUND, sc = PR.first / RN;
     const upd = (id, f) => { const r = P.prac[id] || { best: 0, rounds: 0 }; r.best = Math.max(r.best || 0, f); r.last = f; r.rounds = (r.rounds || 0) + 1; r.t = now(); P.prac[id] = r; };
     if (PR.s) upd(PR.s.id, sc);
     else Object.entries(PR.byS).forEach(([id, [r, n]]) => { if (n >= 2) upd(id, r / n); });
     save();
     const msg = sc >= 0.9 ? '🌟 Outstanding!' : sc >= 0.7 ? '🎉 Great work!' : sc >= 0.5 ? '👍 Good effort!' : '💪 Keep going – every question makes you quicker.';
     PR.pane.innerHTML = `<div class="done"><p class="big">${msg}</p>
-      <p>You got <strong>${PR.first} out of ${ROUND}</strong> right first time.</p>
-      <div class="row2"><button class="btn" data-act="prAgain">Another ${ROUND} questions</button>
-      ${PR.s ? `<a class="btn primary" href="#/s/${PR.s.id}/practice">Choose a skill</a>` : `<a class="btn primary" href="#/mix">Back</a>`}</div></div>`;
+      <p>You got <strong>${PR.first} out of ${RN}</strong> right first time.</p>
+      ${PR.onDone ? PR.onDone(PR.first, RN) : `<div class="row2"><button class="btn" data-act="prAgain">Another ${ROUND} questions</button>
+      ${PR.s ? `<a class="btn primary" href="#/s/${PR.s.id}/practice">Choose a skill</a>` : `<a class="btn primary" href="#/mix">Back</a>`}</div>`}</div>`;
   }
   document.addEventListener('keydown', e => {
     if (!PR || !PR.cur || PR.cur.state !== 'ask' || !document.querySelector('.keypad') || e.metaKey || e.ctrlKey) return;
@@ -788,8 +796,8 @@
     return g;
   }
   const EXQ = {}; // per topic, for this visit: { order, pos } – a shuffled round of question numbers
-  function examShown(s, groups) {
-    const n = S.examPick;
+  function examShown(s, groups, want) {
+    const n = want || S.examPick;
     if (!n || groups.length <= n) return groups.map((g, k) => k);
     let st = EXQ[s.id];
     if (!st || st.pos >= st.order.length) {
@@ -806,12 +814,19 @@
     const groups = examGroups(s), shown = examShown(s, groups), pick = S.examPick && groups.length > S.examPick;
     const tried = groups.filter(g => g.some(i => (P.exam[s.id] || {})[i])).length;
     const hint = (pick ? `Here are ${shown.length} questions from this topic's ${groups.length}. ` : '') + 'Try each question first. Write your answer on paper, or say it out loud. Then open the mark scheme and tick the points you made.' + (pick ? ' When you have finished, tap the button at the bottom for 3 more.' : '');
+    pane.innerHTML = `<div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>` +
+      (pick ? `<p class="pp-count" role="status">You have tried ${tried} of ${groups.length} questions</p>` : '') +
+      examHTML(s, groups, shown) +
+      (pick ? `<p><button class="btn primary" data-act="exMore">🔀 3 more questions</button></p>` : '') + nextTab(s, 'exam');
+  }
+  /* the exam question cards for the chosen groups (used by the Exam Qs tab and by guided sessions) */
+  function examHTML(s, groups, shown) {
     const tbl = t => `<div class="tablewrap"><table><thead><tr>${t.head.map(h => `<th>${fmt(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${fmt(c)}</td>` : `<th scope="row">${fmt(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     const tblSay = t => t.rows.map(r => r.map((c, i) => (t.head[i] ? t.head[i] + ': ' : '') + c).join(', ')).join('. ');
     const card = (e, i, label, isP) => {
       const prev = (P.exam[s.id] || {})[i];
       const sp = e.say || e.q;
-      return `<section class="exq${isP ? ' expart' : ''}" data-i="${i}">
+      return `<section class="exq${isP ? ' expart' : ''}" data-i="${i}" data-s="${esc(s.id)}">
         <div class="exq-h"><span class="marks">Question ${label} · ${e.marks} mark${e.marks > 1 ? 's' : ''}</span>${sayBtn(sp + '. ' + e.marks + ' mark' + (e.marks > 1 ? 's' : '') + '.')}</div>
         ${e.ptable ? tbl(e.ptable) : ''}
         <p class="qq">${fmt(e.q).replace(/\n/g, '<br>')}</p>
@@ -826,16 +841,13 @@
           <button class="btn good" data-act="exSave">Save my mark</button> <span class="saved" role="status"></span>
         </div></section>`;
     };
-    pane.innerHTML = `<div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>` +
-      (pick ? `<p class="pp-count" role="status">You have tried ${tried} of ${groups.length} questions</p>` : '') +
-      shown.map((k, n) => {
+    return shown.map((k, n) => {
         const g = groups[k], e = s.exam[g[0]], num = n + 1;
         if (e.part == null || (g.length === 1 && !e.stem && !e.table && !e.part.trim())) return card(e, g[0], num, false);
         return `<div class="exstem"><div class="exq-h"><h3>Question ${num}</h3>${sayBtn('Question ' + num + '. ' + plain(e.stem || '') + (e.table ? ' ' + tblSay(e.table) : ''))}</div>
           ${e.stem ? `<p>${fmt(e.stem).replace(/\n/g, '<br>')}</p>` : ''}${e.table ? tbl(e.table) : ''}${e.sdiagram ? `<figure class="diagram">${diagram(e.sdiagram)}</figure>` : ''}</div>` +
           g.map(i => card(s.exam[i], i, num + s.exam[i].part, true)).join('');
-      }).join('') +
-      (pick ? `<p><button class="btn primary" data-act="exMore">🔀 3 more questions</button></p>` : '') + nextTab(s, 'exam');
+      }).join('');
   }
 
   /* ---------- past papers ---------- */
@@ -1279,6 +1291,7 @@
       <section class="note"><h2>Last two weeks</h2>
         <div class="days">${days.map(d => `<span class="day ${d.on ? 'on' : ''}" title="${d.k}"><i></i><small>${d.lab}</small></span>`).join('')}</div>
         <p class="small">Revised on <strong>${active}</strong> of the last 14 days.</p></section>
+      ${G ? gLogHTML() : ''}
       ${S.parts.filter(p => p.sections.length).map(p => `<h2 class="grp">${esc(p.title)}</h2>
         <div class="ptable">${p.sections.map(s => {
           const st = stats(s), lv = level(st);
@@ -1303,8 +1316,361 @@
       <p class="small center">“Flashcards known” counts cards answered correctly on at least two separate days. Progress is stored only on this iPad.</p>`;
   }
 
+  /* ---------- guided sessions ----------
+     A subject can set S.guided = { part, order: [topic ids], full: { warm, quiz, prac, exam }, half: { quiz, prac, exam } }.
+     Then the part's home page gets a "Start today's session" button (#/today) that takes the topics in order, one session at a time:
+     a warm-up on the last session's topic(s), then for each topic: notes → quiz → practice → exam questions → done.
+     There is no clock: each session is a fixed amount of work. A parent can join a topic with the next one (two topics in one
+     session, each half as long) or skip topics on a PIN-protected plan page (#/plan). Every finished session is logged for the
+     Progress page. The plan is kept in its own key, so resetting progress doesn't clear it. */
+  const G = S.guided || null;
+  const GORDER = G ? G.order.filter(id => BY[id]) : [];
+  const GKEY = 'revise.' + S.id + '.plan.v1';
+  let GP = Object.assign({ pin: '', join: [], skip: [], every: 4, revOnly: [] }, load(GKEY));
+  let GUNLOCK = false, GNOEX = false, GNEWPIN = false;
+  function saveG() { try { localStorage.setItem(GKEY, JSON.stringify(GP)); } catch (e) { } }
+  const GD = () => { if (!P.guide || typeof P.guide !== 'object') P.guide = { pos: 0, cur: null, log: [] }; return P.guide; };
+  /* Weak areas: a quiz question answered wrongly, or a practice skill not right first time, in any guided session.
+     It is cleared once it has been answered right on two different days. P.guide.weak[key] = { k: 'q'|'p', s: topic, r: question or skill title, days, t, n, fixed } */
+  const WK = () => { const g = GD(); if (!g.weak || typeof g.weak !== 'object') g.weak = {}; return g.weak; };
+  function gWeakMark(k, sid, ref, ok) {
+    if (!G || !sid) return;
+    const W = WK(), key = k + '|' + sid + '|' + ref, w = W[key];
+    if (!ok) W[key] = { k, s: sid, r: ref, days: [], t: now(), n: (w ? w.n || 0 : 0) + 1 };
+    else if (w && !w.fixed) { const d = today(); if (!w.days.includes(d)) w.days.push(d); if (w.days.length >= 2) w.fixed = now(); }
+    save();
+  }
+  const weakItem = w => w && BY[w.s] && (w.k === 'q' ? (BY[w.s].quiz || []).find(q => q.q === w.r) : (BY[w.s].practice || []).find(g => g.title === w.r));
+  const weakOpen = () => Object.entries(WK()).filter(([key, w]) => !w.fixed && weakItem(w));
+  const gOrd = (a, b) => (GORDER.indexOf(a) + 1 || 999) - (GORDER.indexOf(b) + 1 || 999);
+  /* the next review session: the weak questions and skills (in the parent's chosen topics, if any), most often missed first */
+  function gReviewPlan() {
+    const R = Object.assign({ quiz: 12, prac: 10, skills: 6 }, G.review || {});
+    let open = weakOpen();
+    const tops = [...new Set(open.map(([, w]) => w.s))], only = (GP.revOnly || []).filter(id => tops.includes(id));
+    if (only.length) open = open.filter(([, w]) => only.includes(w.s));
+    if (!open.length) return null;
+    const ord = (a, b) => (b[1].n || 1) - (a[1].n || 1) || a[1].t - b[1].t;
+    const rq = open.filter(([, w]) => w.k === 'q').sort(ord).slice(0, R.quiz).map(x => x[0]);
+    const rp = open.filter(([, w]) => w.k === 'p').sort(ord).slice(0, R.skills).map(x => x[0]);
+    const W = WK(), ids = [...new Set(rq.concat(rp).map(k => W[k].s))].sort(gOrd);
+    return { review: true, ids, rq, rp, pn: rp.length ? Math.min(R.prac, Math.max(4, rp.length * 2)) : 0 };
+  }
+  function gReviewDue() {
+    if (GP.forceReview) return true; // the parent asked for a review next
+    const every = +GP.every || 0; if (!every) return false;
+    const log = GD().log; let since = 0;
+    for (let i = log.length - 1; i >= 0 && !log[i].review; i--) since++;
+    return since >= every - 1;
+  }
+  /* what the next session will be: a review when one is due (and there is something weak), otherwise the next topic(s) */
+  function gUpcoming() {
+    const nrm = gSessions(GD().pos)[0];
+    if (gReviewDue() || !nrm) { const rv = gReviewPlan(); if (rv) return rv; }
+    return nrm || null;
+  }
+  function gReviewSteps(plan) {
+    const steps = [];
+    if (plan.rq.length) steps.push({ k: 'rquiz', n: plan.rq.length });
+    if (plan.rp.length) steps.push({ k: 'rprac', n: plan.pn });
+    steps.push({ k: 'done' });
+    return steps;
+  }
+  const pinHash = t => 'h' + [...('revise|' + t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+  const tnum = id => GORDER.indexOf(id) + 1;
+  const tname = id => BY[id] ? BY[id].title : id;
+  /* the sessions still to come, from position pos: [{ ids, end }] */
+  function gSessions(pos) {
+    const out = [];
+    let i = pos;
+    while (i < GORDER.length) {
+      if (GP.skip.includes(GORDER[i])) { i++; continue; }
+      const ids = [GORDER[i]];
+      let j = i + 1;
+      if (GP.join.includes(GORDER[i])) {
+        while (j < GORDER.length && GP.skip.includes(GORDER[j])) j++;
+        if (j < GORDER.length) { ids.push(GORDER[j]); j++; }
+      }
+      out.push({ ids, end: j });
+      i = j;
+    }
+    return out;
+  }
+  const STEPNAME = { warm: ['🔥', 'Warm-up'], notes: ['📖', 'Learn'], quiz: ['✅', 'Quick check'], prac: [S.practiceIcon || '🧮', 'Practise'], exam: ['📝', 'Exam questions'], rquiz: ['🔁', 'Weak questions'], rprac: ['🎯', 'Weak skills'], done: ['🌟', 'Done'] };
+  function todayCard() {
+    const g = GD(), cur = g.cur, next = gUpcoming();
+    if (cur) {
+      const st = cur.steps[cur.i];
+      return `<a class="btn primary wide gcard" href="#/today"><span class="gc-t">▶ Carry on with today's session</span><small>Step ${cur.i + 1} of ${cur.steps.length} · ${cur.ids.map(id => esc(tname(id))).join(' + ')}</small></a>`;
+    }
+    if (!next) return `<a class="btn wide gcard" href="#/today"><span class="gc-t">🏆 Every topic done!</span><small>Tap to start again from the first topic</small></a>`;
+    if (next.review) return `<a class="btn primary wide gcard" href="#/today"><span class="gc-t">▶ Start today's session</span><small>🔁 Review session: weak areas in ${next.ids.map(id => esc(tname(id))).join(', ')}</small></a>`;
+    return `<a class="btn primary wide gcard" href="#/today"><span class="gc-t">▶ Start today's session</span><small>${next.ids.map(id => `Topic ${tnum(id)} of ${GORDER.length}: ${esc(tname(id))}`).join(' + ')}</small></a>`;
+  }
+  function gStepsFor(ids, prevIds) {
+    const c = ids.length > 1 ? Object.assign({}, G.full, G.half) : G.full, steps = [];
+    const warm = (prevIds || []).filter(id => BY[id] && (BY[id].quiz || []).length);
+    if (warm.length && c.warm) steps.push({ k: 'warm', ids: warm, n: Math.min(c.warm, warm.reduce((t, id) => t + BY[id].quiz.length, 0)) });
+    ids.forEach(id => {
+      const s = BY[id];
+      if ((s.notes || []).length) steps.push({ k: 'notes', id });
+      if ((s.quiz || []).length) steps.push({ k: 'quiz', id, n: Math.min(c.quiz, s.quiz.length) });
+      if ((s.practice || []).length) steps.push({ k: 'prac', id, n: c.prac });
+      if ((s.exam || []).length) steps.push({ k: 'exam', id, n: Math.min(c.exam, examGroups(s).length) });
+    });
+    steps.push({ k: 'done' });
+    return steps;
+  }
+  function viewToday() {
+    const g = GD(), cur = g.cur;
+    const top = topbar('#/part/' + G.part, 'All topics') + `<div class="sec-h"><span class="sec-h-icon" aria-hidden="true">▶️</span><h1>Today's session</h1></div>`;
+    if (!cur) {
+      const next = gUpcoming();
+      if (!next) {
+        app.innerHTML = top + `<main class="pane"><div class="done"><p class="big">🏆 You've done every topic!</p>
+          <p>Brilliant work. You can go round again – the second time is the best way to make it stick.</p>
+          <button class="btn primary wide" data-act="gRestart">Start again from the first topic</button></div></main>`;
+        return;
+      }
+      if (next.review) {
+        const steps = gReviewSteps(next);
+        const say = 'Review session. Today you go back over questions and skills you found hard before. Get each one right on two different days and it is cleared. Do each step, then tap Next.';
+        app.innerHTML = top + `<main class="pane">
+          <div class="intro"><p>🔁 <strong>Review session.</strong> Today you go back over questions and skills you found hard before. Get each one right on two different days and it's cleared. Have paper and a pencil ready.</p>${sayBtn(say)}</div>
+          ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Weak areas in</small>${esc(tname(id))}</span></div>`).join('')}
+          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]} <small>(${x.n} question${x.n > 1 ? 's' : ''})</small></li>`).join('')}</ol>
+          <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
+        return;
+      }
+      const prev = g.log.length ? g.log[g.log.length - 1].ids : [];
+      const steps = gStepsFor(next.ids, prev), two = next.ids.length > 1;
+      const say = `Today's session. ${next.ids.map(id => 'Topic ' + tnum(id) + ': ' + tname(id)).join(', and ')}. ` + (two ? 'Two topics today, so each part is shorter. ' : '') + 'Do each step, then tap Next. When you reach the end, you can stop.';
+      app.innerHTML = top + `<main class="pane">
+        <div class="intro"><p>${two ? 'Two topics today, so each part is shorter. ' : ''}Do each step in order, then tap <strong>Next</strong>. When you reach the end, stop – you're done for today. Have paper and a pencil ready.</p>${sayBtn(say)}</div>
+        ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Topic ${tnum(id)} of ${GORDER.length}</small>${esc(tname(id))}</span></div>`).join('')}
+        <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]}${x.k === 'warm' ? ` <small>(${x.n} questions on ${x.ids.map(id => esc(tname(id))).join(' and ')})</small>` : x.n ? ` <small>(${x.n} question${x.n > 1 ? 's' : ''}${two ? ' · ' + esc(tname(x.id)) : ''})</small>` : two ? ` <small>(${esc(tname(x.id))})</small>` : ''}</li>`).join('')}</ol>
+        <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
+      return;
+    }
+    const st = cur.steps[cur.i], s = st.id ? BY[st.id] : null, nm = STEPNAME[st.k];
+    const head = `<div class="count"><span>Step ${cur.i + 1} of ${cur.steps.length} · ${nm[1]}</span>${s && cur.ids.length > 1 ? `<span class="from">${esc(s.title)}</span>` : ''}</div>
+      <div class="progress" aria-hidden="true"><span style="width:${(cur.i / (cur.steps.length - 1)) * 100}%"></span></div>`;
+    if (st.k === 'done') return gFinish(top);
+    const next = `<button class="btn primary wide" data-act="gNext">${cur.i + 2 < cur.steps.length ? 'Next step →' : 'Finish →'}</button>`;
+    let intro = '';
+    if (st.k === 'warm') intro = `Warm-up: ${st.n} quick questions on last time's topic${st.ids.length > 1 ? 's' : ''} (${st.ids.map(tname).join(' and ')}), to check you still remember.`;
+    if (st.k === 'rquiz') intro = `Weak questions: ${st.n} quiz question${st.n > 1 ? 's' : ''} you got wrong before. Read each one carefully.`;
+    if (st.k === 'rprac') intro = `Weak skills: ${st.n} practice questions on skills you found hard. Take your time and use paper. Stuck? Tap Hint.`;
+    if (st.k === 'notes') intro = `Read the notes for **${s.title}**, or tap the speakers to listen. Then tap Next.`;
+    if (st.k === 'quiz') intro = `Quick check: answer the quiz questions on **${s.title}**.`;
+    if (st.k === 'prac') intro = `Practise: ${st.n} questions on **${s.title}**. Use paper for working out. Stuck? Tap Hint.`;
+    if (st.k === 'exam') intro = `Exam questions on **${s.title}**. Write your answers on paper. Then open each mark scheme, tick the points you made and tap **Save my mark**.`;
+    app.innerHTML = top + head + `<main class="pane"><div class="intro"><p>${fmt(intro)}</p>${sayBtn(intro)}</div><div id="gpane"></div></main>`;
+    SAYBASE = SAY.length;
+    const gp = document.getElementById('gpane');
+    const stepDone = () => `<p class="tip"><span aria-hidden="true">✅</span> Step ${cur.i + 1} done.</p>${next}`;
+    if (st.k === 'warm') {
+      const secs = st.ids.map(id => BY[id]);
+      QS = { items: buildQuiz(secs, st.n), i: 0, score: 0, pane: gp, single: null, secs, wrong: [], answered: false, gw: true,
+        onDone: (sc, n) => { cur.res.warm = [sc, n]; save(); return stepDone(); } };
+      return drawQ();
+    }
+    if (st.k === 'rquiz' || st.k === 'rprac') {
+      const W = WK(), secs = cur.ids.map(id => BY[id]).filter(Boolean);
+      if (st.k === 'rquiz') {
+        const items = cur.rq.map(key => { const w = W[key], q = w && w.k === 'q' && weakItem(w); return q ? { s: BY[w.s], q, id: qid(BY[w.s], q) } : null; }).filter(Boolean);
+        if (!items.length) { gp.innerHTML = next; return; }
+        QS = { items: shuffle(items), i: 0, score: 0, pane: gp, single: null, secs, wrong: [], answered: false, gw: true,
+          onDone: (sc, n) => { cur.res.rquiz = [sc, n]; save(); return stepDone(); } };
+        return drawQ();
+      }
+      const gens = cur.rp.map(key => { const w = W[key], g2 = w && w.k === 'p' && weakItem(w); return g2 ? { s: BY[w.s], g: g2 } : null; }).filter(Boolean);
+      if (!gens.length) { gp.innerHTML = next; return; }
+      PR = { pane: gp, s: null, secs, gens, round: st.n, gw: true, onDone: (sc, n) => { cur.res.rprac = [sc, n]; save(); return stepDone(); } };
+      return prStart(-1);
+    }
+    if (st.k === 'notes') {
+      P.notes[s.id] = now(); touch(s);
+      gp.innerHTML = (s.notes || []).map(noteHTML).join('') + next;
+      return;
+    }
+    const res = cur.res[s.id] = cur.res[s.id] || {};
+    if (st.k === 'quiz') {
+      QS = { items: buildQuiz([s], st.n), i: 0, score: 0, pane: gp, single: s, secs: [s], wrong: [], answered: false, gw: true,
+        onDone: (sc, n) => { res.quiz = [sc, n]; save(); return stepDone(); } };
+      return drawQ();
+    }
+    if (st.k === 'prac') {
+      touch(s);
+      PR = { pane: gp, s, secs: [s], gens: (s.practice || []).map(g => ({ s, g })), round: st.n, gw: true,
+        onDone: (sc, n) => { res.prac = [sc, n]; save(); return stepDone(); } };
+      return prStart(-1);
+    }
+    if (st.k === 'exam') {
+      touch(s);
+      const groups = examGroups(s);
+      if (!cur.ex || cur.ex.id !== s.id) { // pick the questions once, so they stay the same if the page is opened again
+        cur.ex = { id: s.id, shown: examShown(s, groups, st.n) };
+        const q = EXQ[s.id]; if (q) q.pos += st.n; // the Exam Qs tab then carries on with different questions
+        save();
+      }
+      GNOEX = false;
+      gp.innerHTML = examHTML(s, groups, cur.ex.shown) + `<p class="saved center" id="gmsg" role="status"></p>` + next;
+    }
+  }
+  function gExamMark(s, i, got, max) {
+    const cur = G && GD().cur;
+    if (!cur || !cur.ex || cur.ex.id !== s.id || !/^#\/today/.test(location.hash)) return;
+    const res = cur.res[s.id] = cur.res[s.id] || {};
+    res.ex = res.ex || {}; res.ex[i] = [got, max];
+    save();
+  }
+  function gFinish(top) {
+    const g = GD(), cur = g.cur, t1 = now();
+    if (cur.review) return gFinishReview(top, g, cur, t1);
+    const sum = id => { const x = cur.res[id] || {}, ex = Object.values(x.ex || {}); return { quiz: x.quiz || null, prac: x.prac || null, exam: ex.length ? [ex.reduce((a, e) => a + e[0], 0), ex.reduce((a, e) => a + e[1], 0)] : null }; };
+    const entry = { t0: cur.t0, t1, ids: cur.ids, warm: cur.res.warm || null, by: {} };
+    cur.ids.forEach(id => { entry.by[id] = sum(id); });
+    g.log.push(entry);
+    g.pos = cur.end; g.cur = null;
+    touch();
+    const nxt = gUpcoming();
+    const line = (lab, v) => v ? `<li>${lab}: <strong>${v[0]} out of ${v[1]}</strong></li>` : '';
+    app.innerHTML = top + `<main class="pane"><div class="done">
+      <p class="big">🌟 Session finished!</p>
+      <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
+      <ul class="gres">${line('Warm-up', entry.warm)}${cur.ids.map(id => { const x = entry.by[id]; return (cur.ids.length > 1 ? `<li class="gres-h">${esc(tname(id))}</li>` : '') + line('Quick check', x.quiz) + line('Practice (right first time)', x.prac) + line('Exam marks', x.exam); }).join('')}</ul>
+      ${gNextLine(nxt)}
+      <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
+    window.scrollTo(0, 0);
+  }
+  const gNextLine = nxt => nxt ? `<p class="small">Next time: ${nxt.review ? '🔁 a review of weak areas' : nxt.ids.map(id => esc(tname(id))).join(' + ')}</p>` : '<p class="small">That was the last topic! 🏆</p>';
+  function gFinishReview(top, g, cur, t1) {
+    const W = WK(), keys = cur.rq.concat(cur.rp), cleared = keys.filter(k => W[k] && W[k].fixed && W[k].fixed >= cur.t0).length;
+    const entry = { t0: cur.t0, t1, ids: cur.ids, review: true, rq: cur.res.rquiz || null, rp: cur.res.rprac || null, cleared };
+    g.log.push(entry); g.cur = null;
+    GP.revOnly = []; GP.forceReview = false; saveG(); // the parent's choices are for one review
+    touch();
+    const left = weakOpen().length, nxt = gUpcoming();
+    const line = (lab, v) => v ? `<li>${lab}: <strong>${v[0]} out of ${v[1]}</strong></li>` : '';
+    app.innerHTML = top + `<main class="pane"><div class="done">
+      <p class="big">🌟 Review finished!</p>
+      <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
+      <ul class="gres">${line('Weak questions right', entry.rq)}${line('Weak skills right first time', entry.rp)}</ul>
+      <p>${cleared ? `🎉 <strong>${cleared}</strong> weak area${cleared > 1 ? 's' : ''} cleared today!` : 'Anything you got right today is one step closer to being cleared.'}${left ? ` Still to clear: ${left}.` : ' Nothing left to clear!'}</p>
+      ${gNextLine(nxt)}
+      <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
+    window.scrollTo(0, 0);
+  }
+
+  /* the parent's plan page */
+  function viewPlan() {
+    const top = topbar('#/parent', 'Progress') + `<div class="sec-h"><span class="sec-h-icon" aria-hidden="true">🔒</span><h1>Plan sessions</h1></div>`;
+    const pinBox = (id, label) => `<label class="lbl" for="${id}">${label}</label><input id="${id}" class="spin pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">`;
+    if (!GP.pin || (GNEWPIN && GUNLOCK)) {
+      app.innerHTML = top + `<main class="pane"><section class="note"><h2>For a parent</h2>
+        <p>This page lets you plan the guided sessions: you can put two strong topics together in one 45-minute session, or skip topics. Choose a 4-digit PIN so only you can change the plan.</p>
+        ${pinBox('pin1', 'New PIN')}${pinBox('pin2', 'Type it again')}
+        <button class="btn primary wide" data-act="gSetPin">Save PIN</button><p class="saved" id="pinmsg" role="status"></p></section></main>`;
+      return;
+    }
+    if (!GUNLOCK) {
+      app.innerHTML = top + `<main class="pane"><section class="note"><h2>Parent PIN</h2>
+        ${pinBox('pin1', 'Enter the PIN to change the plan')}
+        <button class="btn primary wide" data-act="gUnlock">Unlock</button><p class="saved" id="pinmsg" role="status"></p>
+        <p class="small">Forgotten it? <button class="linkbtn" data-act="gForgot">Reset the PIN</button> – this also clears the Combine, Skip and review choices. Revision progress and weak areas are kept.</p></section></main>`;
+      const inp = document.getElementById('pin1');
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ACT.gUnlock(); } });
+      setTimeout(() => inp.focus(), 50);
+      return;
+    }
+    const g = GD(), list = gSessions(g.pos);
+    const lv = id => { const st = stats(BY[id]), l = level(st); return `<span class="lvl lvl-${l.k}">${l.t}</span>`; };
+    app.innerHTML = top + `<main class="pane">
+      <section class="note"><h2>How it works</h2>
+        <p>Topics are done in this order, one per session. Tick <strong>Combine with next</strong> on a topic your child is strong in to do it together with the next topic in a single session – each part is then half as long (notes, quiz, 4 practice and 2 exam questions per topic). Tick <strong>Skip</strong> to leave a topic out. Changes count from the next session${g.cur ? ' (the session already started keeps its topics)' : ''}.</p>
+        <label class="lbl" for="gstartsel">Next session starts at</label>
+        <select id="gstartsel" data-gstart="1">${GORDER.map((id, i) => `<option value="${i}" ${i === g.pos ? 'selected' : ''}>${i + 1}. ${esc(tname(id))}</option>`).join('')}${g.pos >= GORDER.length ? '<option selected>All done</option>' : ''}</select></section>
+      <h2 class="grp">Topics</h2>
+      <div class="ptable">${GORDER.map((id, i) => `<div class="prow gplan${GP.skip.includes(id) ? ' gskip' : ''}"><div class="prow-h"><span>${i + 1}. ${BY[id].icon} ${esc(tname(id))}${BY[id].part !== G.part ? ' <span class="badge pr">IGCSE</span>' : ''}</span>${lv(id)}</div>
+        <div class="gchk"><label><input type="checkbox" data-gjoin="${esc(id)}" ${GP.join.includes(id) ? 'checked' : ''} ${i === GORDER.length - 1 ? 'disabled' : ''}> Combine with next</label>
+        <label><input type="checkbox" data-gskip="${esc(id)}" ${GP.skip.includes(id) ? 'checked' : ''}> Skip</label></div></div>`).join('')}</div>
+      <section class="note"><h2>Review sessions</h2>
+        <p>A review session goes back over the quiz questions and practice skills your child got wrong in earlier sessions (up to 12 questions and 6 skills, about 45 minutes). Each one is cleared when it has been answered right on two different days.</p>
+        <label class="lbl" for="geverysel">How often</label>
+        <select id="geverysel" data-gevery="1">${[[0, 'Off – no review sessions'], [2, 'Every 2nd session'], [3, 'Every 3rd session'], [4, 'Every 4th session'], [5, 'Every 5th session'], [6, 'Every 6th session']].map(([v, l]) => `<option value="${v}" ${+GP.every === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${(() => { const W = weakOpen(), tops = [...new Set(W.map(([, w]) => w.s))].sort(gOrd);
+          return tops.length ? `<p class="lbl">Topics for the next review</p><p class="small">Tick the topics you want the next review to cover. Leave them all unticked to cover every weak topic. Your ticks are used for one review, then cleared.</p>
+            <div class="gchk gcol">${tops.map(id => `<label><input type="checkbox" data-grev="${esc(id)}" ${(GP.revOnly || []).includes(id) ? 'checked' : ''}> ${BY[id].icon} ${esc(tname(id))} <small>(${W.filter(([, w]) => w.s === id).length} weak)</small></label>`).join('')}</div>
+            <button class="btn" data-act="gReviewNow">Make the next session a review</button>` : '<p class="small">There are no weak areas yet, so there is nothing to review.</p>'; })()}
+        <p class="saved">${gReviewDue() && gReviewPlan() ? '🔁 The next session will be a review.' : ''}</p></section>
+      <section class="note"><h2>Topic sessions still to do: ${list.length}</h2>
+        <ol class="gsteps">${list.map(x => `<li>${x.ids.map(id => esc(tname(id))).join(' <strong>+</strong> ')}</li>`).join('')}</ol></section>
+      <div class="row2"><button class="btn" data-act="gNewPin">Change PIN</button><a class="btn primary" href="#/parent">Done – lock the plan</a></div>
+      </main>`;
+  }
+  function gLogHTML() {
+    const g = GD(), log = g.log.slice().reverse().slice(0, 40), next = gUpcoming();
+    const fr = v => v ? `${v[0]}/${v[1]}` : '–';
+    const per = (e, k) => e.review ? (k === 'quiz' ? fr(e.rq) : k === 'prac' ? fr(e.rp) : '–') : e.ids.map(id => fr((e.by[id] || {})[k])).join(' · ');
+    const mins = e => { const m = Math.round((e.t1 - e.t0) / 60000); return m > 180 ? 'Over 2 visits' : m + ' min'; };
+    return `<section class="note"><h2>Guided sessions</h2>
+      <p>${g.cur ? `<strong>In progress:</strong> ${g.cur.ids.map(id => esc(tname(id))).join(' + ')} (step ${g.cur.i + 1} of ${g.cur.steps.length})` : next ? `<strong>Next session:</strong> ${next.review ? '🔁 review of weak areas in ' + next.ids.map(id => esc(tname(id))).join(', ') : next.ids.map(id => esc(tname(id))).join(' + ')}` : 'Every topic has been done.'}</p>
+      ${log.length ? `<div class="tablewrap"><table class="glog"><thead><tr><th>Date</th><th>Topics</th><th>Time</th><th>Warm-up</th><th>Quiz</th><th>Practice</th><th>Exam</th></tr></thead><tbody>
+        ${log.map(e => `<tr><th scope="row">${new Date(e.t0).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${e.review ? '🔁 <strong>Review:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') + (e.cleared ? ` <small>(${e.cleared} cleared)</small>` : '') : e.ids.map(id => esc(tname(id))).join(' + ') + (e.ids.length > 1 ? ' <small>(combined)</small>' : '')}</td><td>${mins(e)}</td><td>${fr(e.warm)}</td><td>${per(e, 'quiz')}</td><td>${per(e, 'prac')}</td><td>${per(e, 'exam')}</td></tr>`).join('')}
+        </tbody></table></div><p class="small">Quiz and Practice show the number right first time. Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic.</p>` : '<p>No sessions finished yet.</p>'}
+      <a class="btn" href="#/plan">🔒 Plan sessions (parent)</a></section>` + gWeakHTML();
+  }
+  /* the weak areas, by topic, for the Progress page */
+  function gWeakHTML() {
+    const all = Object.values(WK()).filter(w => weakItem(w));
+    if (!all.length) return `<section class="note"><h2>Weak areas</h2><p>None yet. Quiz questions answered wrongly and practice skills not right first time in guided sessions will show here.</p></section>`;
+    const tops = [...new Set(all.map(w => w.s))].sort(gOrd);
+    return `<section class="note"><h2>Weak areas</h2>
+      <p class="small">From the guided sessions. Each one is cleared when it has been answered right on two different days. Review sessions practise them${+GP.every ? ` every ${GP.every}${['th', 'st', 'nd', 'rd'][GP.every] || 'th'} session` : ' (review sessions are turned off on the Plan page)'}.</p>
+      ${tops.map(id => {
+        const ws = all.filter(w => w.s === id), open = ws.filter(w => !w.fixed), fixed = ws.length - open.length;
+        return `<div class="gweak"><h3>${BY[id].icon} ${esc(tname(id))} <small>${open.length} to clear${fixed ? ` · ✓ ${fixed} cleared` : ''}</small></h3>
+          ${open.length ? `<ul>${open.map(w => `<li>${w.k === 'q' ? 'Quiz' : 'Practice skill'}: ${fmt(w.r)} <small>– ${w.days.length ? 'right on 1 of 2 days' : 'not right yet'}${w.n > 1 ? ` · missed ${w.n}×` : ''}</small></li>`).join('')}</ul>` : ''}</div>`;
+      }).join('')}</section>`;
+  }
+
   /* ---------- actions ---------- */
   const ACT = {
+    gStart() {
+      const g = GD(), next = gUpcoming(); if (!next) return;
+      const prev = g.log.length ? g.log[g.log.length - 1].ids : [];
+      g.cur = next.review ? { review: true, ids: next.ids, rq: next.rq, rp: next.rp, end: g.pos, steps: gReviewSteps(next), i: 0, t0: now(), res: {} }
+        : { ids: next.ids, end: next.end, steps: gStepsFor(next.ids, prev), i: 0, t0: now(), res: {} };
+      save(); viewToday(); window.scrollTo(0, 0);
+    },
+    gNext() {
+      const cur = GD().cur; if (!cur) return route();
+      const st = cur.steps[cur.i];
+      if (st.k === 'exam' && !GNOEX && !Object.keys(((cur.res[st.id] || {}).ex) || {}).length) {
+        GNOEX = true;
+        const m = document.getElementById('gmsg'); if (m) { m.textContent = 'Don\'t forget to open each mark scheme and tap Save my mark. Tap Next again to carry on anyway.'; m.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        return;
+      }
+      cur.i = Math.min(cur.i + 1, cur.steps.length - 1); save(); viewToday(); window.scrollTo(0, 0);
+    },
+    gRestart() { const g = GD(); g.pos = 0; g.cur = null; save(); viewToday(); },
+    gSetPin() {
+      const a = document.getElementById('pin1').value.trim(), c = document.getElementById('pin2').value.trim(), m = document.getElementById('pinmsg');
+      if (!/^\d{4}$/.test(a)) { m.textContent = 'The PIN must be 4 digits.'; return; }
+      if (a !== c) { m.textContent = 'The two PINs are different – try again.'; return; }
+      GP.pin = pinHash(a); saveG(); GUNLOCK = true; GNEWPIN = false; viewPlan();
+    },
+    gUnlock() {
+      const inp = document.getElementById('pin1'), m = document.getElementById('pinmsg');
+      if (pinHash(inp.value.trim()) === GP.pin) { GUNLOCK = true; viewPlan(); window.scrollTo(0, 0); }
+      else { m.textContent = 'That PIN is not right.'; inp.value = ''; inp.focus(); }
+    },
+    gForgot() {
+      if (confirm('Reset the PIN? This also clears the Combine, Skip and review choices. Revision progress and weak areas are kept.')) { GP = { pin: '', join: [], skip: [], every: 4, revOnly: [] }; saveG(); viewPlan(); }
+    },
+    gReviewNow() { GP.forceReview = true; saveG(); const y = window.scrollY; viewPlan(); window.scrollTo(0, y); },
+    gNewPin() { GNEWPIN = true; viewPlan(); window.scrollTo(0, 0); },
     cardFlip() { CS.flipped = true; drawCard(); },
     cardYes() { cardMark(true); },
     cardNo() { cardMark(false); },
@@ -1370,17 +1736,18 @@
     prHint() { PR.cur.hint = true; drawPr(); },
     prCheck() { const c = PR.cur; prMark(prCheck(c.q, c.input)); },
     prPick(el) { const c = PR.cur, k = +el.dataset.i; if (k === c.q.a) { c.picked = k; prMark('right'); } else { c.wrongPick = k; c.picked = k; prMark('wrong'); } },
-    prNext() { PR.n++; if (PR.n >= ROUND) prSummary(); else prNew(); window.scrollTo(0, 0); },
+    prNext() { PR.n++; if (PR.n >= (PR.round || ROUND)) prSummary(); else prNew(); window.scrollTo(0, 0); },
     exMore() { const s = BY[location.hash.split('/')[2]]; if (!s) return; const st = EXQ[s.id]; if (st) st.pos += S.examPick; viewSection(s, 'exam'); window.scrollTo(0, 0); },
     exShow(el) { const box = el.closest('.exq'); box.querySelector('.exa').hidden = false; el.hidden = true; },
     exSave(el) {
       const box = el.closest('.exq'), i = +box.dataset.i;
-      const s = BY[location.hash.split('/')[2]]; if (!s) return;
+      const s = BY[box.dataset.s] || BY[location.hash.split('/')[2]]; if (!s) return;
       const e = s.exam[i];
       const max = e.check ? e.points.length : e.marks; // e.check: an essay checklist, scored by points covered
       const got = Math.min(max, box.querySelectorAll('.chks input:checked').length);
       P.exam[s.id] = P.exam[s.id] || {};
       P.exam[s.id][i] = { got, max, t: now() };
+      gExamMark(s, i, got, max);
       touch(s);
       box.querySelector('.saved').textContent = `Saved: ${got} out of ${max}${e.check ? ' points' : ''}. ${got === max ? '🌟' : got ? '👍' : 'Have another look at the model answer.'}`;
     },
@@ -1425,6 +1792,14 @@
     const k = e.target.dataset && e.target.dataset.set;
     if (k) { SET[k] = k === 'rate' ? +e.target.value : e.target.value; saveSet(); }
     if (e.target.dataset && e.target.dataset.mix) readMix();
+    const ds = e.target.dataset || {};
+    if (G && GUNLOCK && (ds.gjoin || ds.gskip || ds.gstart || ds.gevery || ds.grev)) { // the parent's plan page
+      if (ds.gstart) { const v = +e.target.value; if (!isNaN(v)) { GD().pos = v; save(); } }
+      else if (ds.gevery) { GP.every = +e.target.value || 0; saveG(); }
+      else if (ds.grev) { GP.revOnly = (GP.revOnly || []).filter(x => x !== ds.grev); if (e.target.checked) GP.revOnly.push(ds.grev); saveG(); }
+      else { const k = ds.gjoin ? 'join' : 'skip', id = ds.gjoin || ds.gskip; GP[k] = GP[k].filter(x => x !== id); if (e.target.checked) GP[k].push(id); saveG(); }
+      const y = window.scrollY; viewPlan(); window.scrollTo(0, y);
+    }
     if (e.target.dataset && e.target.dataset.pp) {
       const k = e.target.dataset.pp, s = BY[location.hash.split('/')[2]];
       if (e.target.checked) P.past[k] = now(); else delete P.past[k];

@@ -410,3 +410,31 @@ sup { font-size: .7em; line-height: 0; }
 .qt { margin: 0; flex: 1; font-size: 1.12em; font-style: italic; line-height: 1.55; }
 .qt-who { margin: .4em 0 .2em; color: var(--muted, #555); }
 .src-text.poem { white-space: normal; line-height: 1.75; font-style: normal; }
+
+/* guided sessions */
+.gcard { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: .7em 1em; }
+.gcard .gc-t { font-size: 1.15em; font-weight: 700; }
+.gcard small { font-weight: 400; opacity: .9; }
+.gtopic { display: flex; gap: 14px; align-items: center; background: var(--card); border: 2px solid var(--accent); border-radius: var(--r); padding: .5em .9em; margin: 10px 0; font-weight: 700; font-size: 1.1em; }
+.gtopic > span:first-child { font-size: 1.6em; }
+.gtopic small { display: block; font-weight: 400; color: var(--muted); font-size: .75em; }
+.gsteps { padding-left: 1.6em; margin: .6em 0; }
+.gsteps li { margin: .4em 0; }
+.gsteps small { color: var(--muted); }
+.gres { list-style: none; padding: 0; margin: .6em 0; }
+.gres li { margin: .25em 0; }
+.gres .gres-h { font-weight: 700; margin-top: .6em; }
+.gchk { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 6px; font-size: .9em; }
+.gchk label { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+.gchk input { width: 26px; height: 26px; accent-color: var(--accent); }
+.gplan.gskip .prow-h { opacity: .5; text-decoration: line-through; }
+.spin.pin { max-width: 9em; letter-spacing: .4em; text-align: center; }
+.glog { font-size: .85em; }
+.glog td, .glog th { white-space: nowrap; }
+.glog td:nth-child(2) { white-space: normal; min-width: 12em; }
+.gcol { flex-direction: column; gap: 4px; }
+.gweak h3 { font-size: 1em; margin: .8em 0 .2em; }
+.gweak h3 small { font-weight: 400; color: var(--muted); }
+.gweak ul { margin: .2em 0; padding-left: 1.3em; }
+.gweak li { margin: .3em 0; }
+.gweak li small { color: var(--muted); }
