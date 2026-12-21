@@ -1415,8 +1415,8 @@
     steps.push({ k: 'done' });
     return steps;
   }
-  /* Test revision: anyone ticks the topics on a coming test. Each session mixes up to 3 of them (flashcards, quiz and practice
-     across the topics, then exam questions on each), with a warm-up on the ones already covered. The normal plan waits until
+  /* Test revision: anyone ticks the topics on a coming test. Each session covers up to 3 of them: the notes on each, then a few
+     questions on the ones already covered, a quiz and practice across the topics, and exam questions on each. The normal plan waits until
      every ticked topic has been covered. P.guide.test = { ids, done, t0 } */
   const TEST = () => { const t = GD().test; return t && Array.isArray(t.ids) && t.ids.some(id => BY[id]) ? t : null; };
   const testLeft = t => t.ids.filter(id => BY[id] && !t.done.includes(id));
@@ -1432,9 +1432,9 @@
     return grp.length ? { test: true, ids: grp[0], left: grp.length, warm: t.done.filter(id => BY[id] && (BY[id].quiz || []).length) } : null;
   }
   function gTestSteps(plan) {
-    const secs = plan.ids.map(id => BY[id]), tot = k => secs.reduce((a, s) => a + ((s[k] || []).length), 0), T = Object.assign({ warm: 4, cards: 12, quiz: 12, prac: 8 }, G.test || {}), steps = [];
+    const secs = plan.ids.map(id => BY[id]), tot = k => secs.reduce((a, s) => a + ((s[k] || []).length), 0), T = Object.assign({ warm: 4, quiz: 12, prac: 8 }, G.test || {}), steps = [];
+    secs.forEach(s => { if ((s.notes || []).length) steps.push({ k: 'notes', id: s.id }); }); // the notes on each topic first, then questions
     if (plan.warm.length) steps.push({ k: 'warm', ids: plan.warm, n: Math.min(T.warm, plan.warm.reduce((a, id) => a + BY[id].quiz.length, 0)) });
-    if (G.full.cards && tot('cards')) steps.push({ k: 'tcards', n: Math.min(T.cards, tot('cards')) });
     if (tot('quiz')) steps.push({ k: 'tquiz', n: Math.min(T.quiz, tot('quiz')) });
     if (G.full.prac && tot('practice')) steps.push({ k: 'tprac', n: T.prac });
     const ex = plan.ids.length === 1 ? 3 : plan.ids.length === 2 ? 2 : 1;
@@ -1509,11 +1509,11 @@
       }
       if (next.test) {
         const steps = gTestSteps(next);
-        const say = `Test revision. Today mixes questions on ${next.ids.map(tname).join(', ')}. ` + (next.warm.length ? 'It starts with a warm-up on the topics you have already revised. ' : '') + 'There are no notes to read first. If you make mistakes, you can look back at the notes after each step.';
+        const say = `Test revision. Today covers ${next.ids.map(tname).join(', ')}. Start with the notes, then move on to the questions. ` + (next.warm.length ? 'There are also a few questions on the topics you have already revised. ' : '') + 'If you make mistakes, you can look back at the notes.';
         app.innerHTML = top + `<main class="pane">
-          <div class="intro"><p>📝 <strong>Test revision.</strong> Today mixes questions on the topics below${next.warm.length ? ', after a warm-up on the ones you\'ve already revised' : ''}. There are no notes to read first – if you make mistakes, you can look back at the notes after each step. ${next.left > 1 ? `This is one of ${next.left} test sessions still to do.` : 'This is the last test session.'}</p>${sayBtn(say)}</div>
+          <div class="intro"><p>📝 <strong>Test revision.</strong> Start with the notes on the topics below, then move on to the questions${next.warm.length ? ', with a few on the topics you\'ve already revised' : ''}. If you make mistakes, you can look back at the notes. ${next.left > 1 ? `This is one of ${next.left} test sessions still to do.` : 'This is the last test session.'}</p>${sayBtn(say)}</div>
           ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Test topic</small>${esc(tname(id))}</span></div>`).join('')}
-          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]} <small>(${x.n} ${/cards/.test(x.k) ? 'card' : 'question'}${x.n > 1 ? 's' : ''}${x.k === 'exam' && next.ids.length > 1 ? ' · ' + esc(tname(x.id)) : x.k === 'warm' ? ' on topics already revised' : ''})</small></li>`).join('')}</ol>
+          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${x.k === 'warm' ? 'Quick recap' : x.k === 'notes' ? 'Notes' : STEPNAME[x.k][1]} <small>(${x.k === 'notes' ? esc(tname(x.id)) : `${x.n} question${x.n > 1 ? 's' : ''}`}${x.k === 'exam' && next.ids.length > 1 ? ' · ' + esc(tname(x.id)) : x.k === 'warm' ? ' on topics already revised' : ''})</small></li>`).join('')}</ol>
           <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
         return;
       }
@@ -1538,12 +1538,12 @@
       return;
     }
     const st = cur.steps[cur.i], s = st.id ? BY[st.id] : null, nm = STEPNAME[st.k];
-    const head = `<div class="count"><span>Step ${cur.i + 1} of ${cur.steps.length} · ${nm[1]}</span>${s && cur.ids.length > 1 ? `<span class="from">${esc(s.title)}</span>` : ''}</div>
+    const head = `<div class="count"><span>Step ${cur.i + 1} of ${cur.steps.length} · ${cur.test && st.k === 'warm' ? 'Quick recap' : cur.test && st.k === 'notes' ? 'Notes' : nm[1]}</span>${s && cur.ids.length > 1 ? `<span class="from">${esc(s.title)}</span>` : ''}</div>
       <div class="progress" aria-hidden="true"><span style="width:${(cur.i / (cur.steps.length - 1)) * 100}%"></span></div>`;
     if (st.k === 'done') return gFinish(top);
     const next = `<button class="btn primary wide" data-act="gNext">${cur.i + 2 < cur.steps.length ? 'Next step →' : 'Finish →'}</button>`;
     let intro = '';
-    if (st.k === 'warm') intro = cur.test ? `Warm-up: ${st.n} quick questions on the test topics you have already revised, to check you still remember.` : `Warm-up: ${st.n} quick questions on last time's topic${st.ids.length > 1 ? 's' : ''} (${st.ids.map(tname).join(' and ')}), to check you still remember.`;
+    if (st.k === 'warm') intro = cur.test ? `Quick recap: ${st.n} quick questions on the test topics you have already revised, to check you still remember.` : `Warm-up: ${st.n} quick questions on last time's topic${st.ids.length > 1 ? 's' : ''} (${st.ids.map(tname).join(' and ')}), to check you still remember.`;
     if (st.k === 'tcards') intro = `Mixed flashcards: ${st.n} cards on ${cur.ids.map(tname).join(', ')}. Say the answer out loud, then turn the card over and be honest – did you know it?`;
     if (st.k === 'tquiz') intro = `Mixed quiz: ${st.n} questions on ${cur.ids.map(tname).join(', ')}.`;
     if (st.k === 'tprac') intro = `Mixed practice: ${st.n} questions on ${cur.ids.map(tname).join(', ')}. Use paper for working out. Stuck? Tap Hint.`;
@@ -1669,7 +1669,7 @@
     app.innerHTML = top + `<main class="pane"><div class="done">
       <p class="big">🌟 Session finished!</p>
       <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
-      <ul class="gres">${line('Warm-up', entry.warm)}${line('Flashcards known', mix.cards)}${line('Mixed quiz', mix.quiz)}${line('Practice (right first time)', mix.prac)}${cur.ids.map(id => line('Exam marks · ' + esc(tname(id)), entry.by[id].exam)).join('')}</ul>
+      <ul class="gres">${line('Quick recap', entry.warm)}${line('Flashcards known', mix.cards)}${line('Mixed quiz', mix.quiz)}${line('Practice (right first time)', mix.prac)}${cur.ids.map(id => line('Exam marks · ' + esc(tname(id)), entry.by[id].exam)).join('')}</ul>
       ${finished ? `<p>🎉 <strong>Test revision done</strong> – every topic on the test has been covered. Good luck in the test!</p>` : ''}
       ${gNextLine(nxt)}
       <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
