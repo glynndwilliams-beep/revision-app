@@ -443,3 +443,31 @@ sup { font-size: .7em; line-height: 0; }
 .gnotes > summary { cursor: pointer; padding: .7em 1em; font-weight: 700; min-height: 44px; }
 .gnotes[open] > summary { border-bottom: 1px solid var(--line, #ddd); }
 .gnotes .note { margin: .6em; }
+
+/* make notes (on paper) */
+.mk-lays { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 10px 0 16px; }
+.mk-lay { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 10px; border: 2px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); font: inherit; line-height: 1.35; cursor: pointer; touch-action: manipulation; }
+.mk-lay:active { border-color: var(--accent); }
+.mk-lay svg { width: 100%; max-width: 190px; }
+.mk-lay small { color: var(--muted); font-size: .8em; }
+.mk-fig { margin: .6em auto; max-width: 220px; }
+.mk-tests { padding-left: 1.5em; margin: .5em 0; }
+.mk-tests li, .mk-lines li { margin: .5em 0; }
+.mk-tick { flex: none; width: 34px; height: 34px; border-radius: 9px; border: 2px solid var(--muted); display: grid; place-items: center; font-weight: 700; }
+.mk-fact[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
+.mk-fact[aria-pressed=true]:not(:disabled) .mk-tick { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mk-fact[aria-pressed=true]:not(:disabled) .mk-tick::before { content: "✓"; }
+.mk-fact:disabled .mk-tick { border-color: transparent; }
+.mk-fact.mk-key { border-color: var(--good); background: var(--good-bg); }
+.mk-fact.mk-extra { border-style: dashed; background: var(--card); }
+.mk-fact:disabled { color: var(--ink); }
+.mk-why { display: block; font-size: .88em; margin-top: .4em; }
+.mk-why.ok > strong:first-child { color: var(--good); }
+.mk-words { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-word { border: 2px solid var(--line); border-radius: 10px; padding: .15em .6em; font-weight: 700; background: var(--bg); }
+.mk-ans { font-weight: 700; }
+.mk-rev { margin: .6em 0; }
+.mk-msg { font-weight: 700; color: var(--bad); min-height: 1.2em; margin: .6em 0 0; }
+.mk-msg.ok { color: var(--good); }
+.mk-log.glog td:nth-child(2) { min-width: 8em; }
+.seg.mk-seg button { font-size: .9em; }

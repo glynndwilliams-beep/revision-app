@@ -89,6 +89,7 @@ When new content or subjects are added:
 - **IGCSE topics** use the Edexcel 4CH1 specification's codes. Purple **Paper 2** labels mark content examined only on Paper 2. Whole topics that are Paper 2 only: 1(h), 1(i), 2(e), 4(e), 4(f) and 4(g). Orange **Practical** labels mark required practicals.
 
 ### Extra in Biology
+- ✏️ **Make notes** (Year 9 topics): helps him make his own page of notes **on paper**. He picks a page style (summary, questions and answers, or mind map). For each part of the topic he reads the notes, taps the facts worth keeping, and sees why each one is key or extra. Then he writes it down using sentence starters and key words he can copy. At the end he checks his page against the key facts and answers 3 questions from memory. The help fades by itself as he gets better (full help → some help → on his own), and the Progress page shows how he is doing. The content is in `biology/content/make-ks3.js`, and any subject can use the same format.
 - 📝 **Exam Qs** with mark schemes, as in Chemistry.
 - **IGCSE topics** use the Edexcel 4BI1 specification's codes. Some large sub-topics are split into two or three sections that share a code (e.g. three 2(h) Transport sections). Purple **Paper 2** labels mark the specification's "B" statements; **5(d) Cloning** is Paper 2 only. Orange **Practical** labels mark required practicals.
 

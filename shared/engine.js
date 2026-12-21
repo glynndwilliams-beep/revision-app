@@ -9,7 +9,7 @@
   const KEY = 'revise.' + S.id + '.v1';
   const SETKEY = 'revise.settings.v1'; // shared by all subjects on the same site
 
-  const blankProgress = () => ({ cards: {}, quiz: {}, qres: {}, exam: {}, notes: {}, words: {}, activity: {}, days: {}, tl: {}, essay: {}, prac: {}, past: {}, guide: { pos: 0, cur: null, log: [] } });
+  const blankProgress = () => ({ cards: {}, quiz: {}, qres: {}, exam: {}, notes: {}, words: {}, activity: {}, days: {}, tl: {}, essay: {}, prac: {}, past: {}, make: {}, guide: { pos: 0, cur: null, log: [] } });
   let P = Object.assign(blankProgress(), load(KEY));
   let SET = Object.assign({ tint: 'cream', size: 2, spacing: 1, font: 'verdana', rate: 0.9, voice: '', part: '', mix: [] }, load(SETKEY));
   if (!Array.isArray(SET.mix)) SET.mix = [];
@@ -303,7 +303,7 @@
 
   /* ---------- section ---------- */
   // [key, long label, short label, icon, content field that must exist]
-  const ALLTABS = [['notes', 'Notes', 'Notes', '📖', 'notes'], ['practice', 'Practice', 'Practice', S.practiceIcon || '🧮', 'practice'], ['people', 'People', 'People', '👥', 'people'], ['timeline', 'Timeline', 'Timeline', '🗓️', 'timeline'], ['quotes', 'Quotes', 'Quotes', '💬', 'quotes'],
+  const ALLTABS = [['notes', 'Notes', 'Notes', '📖', 'notes'], ['make', 'Make notes', 'Make notes', '✏️', 'make'], ['practice', 'Practice', 'Practice', S.practiceIcon || '🧮', 'practice'], ['people', 'People', 'People', '👥', 'people'], ['timeline', 'Timeline', 'Timeline', '🗓️', 'timeline'], ['quotes', 'Quotes', 'Quotes', '💬', 'quotes'],
     ['cards', 'Flashcards', 'Cards', '🃏', 'cards'], ['quiz', 'Quiz', 'Quiz', '✅', 'quiz'], ['sources', 'Sources', 'Sources', '📜', 'sources'],
     ['exam', 'Exam Qs', 'Exam Qs', '📝', 'exam'], ['past', 'Past papers', 'Past', '🗂️', 'pastq'], ['essay', 'Essays', 'Essays', '✍️', 'essays'], ['words', 'Key words', 'Words', '🔤', 'words']];
   /* A subject (S.tabLabels) or a topic (s.tabLabels) can rename a tab: { people: ['Characters', 'Cast', '🎭'] } */
@@ -322,7 +322,7 @@
       <main id="pane" class="pane"></main>`;
     SAYBASE = SAY.length;
     const pane = document.getElementById('pane');
-    ({ notes: paneNotes, practice: panePractice, people: panePeople, timeline: paneTimeline, quotes: paneQuotes, cards: paneCards, quiz: paneQuiz, sources: paneSources, exam: paneExam, past: panePast, essay: paneEssay, words: paneWords })[tab](pane, s);
+    ({ notes: paneNotes, make: paneMake, practice: panePractice, people: panePeople, timeline: paneTimeline, quotes: paneQuotes, cards: paneCards, quiz: paneQuiz, sources: paneSources, exam: paneExam, past: panePast, essay: paneEssay, words: paneWords })[tab](pane, s);
   }
   function nextTab(s, cur) {
     const tabs = tabsFor(s), i = tabs.findIndex(t => t[0] === cur), n = tabs[i + 1];
@@ -361,6 +361,193 @@
     pane.innerHTML = `<p class="hint">Read each card, or tap the speaker to listen.${s.paper2 ? ' This whole topic is only examined on <strong>Paper 2</strong>.' : ''}</p>` +
       (s.notes || []).map(noteHTML).join('') +
       nextTab(s, 'notes');
+  }
+
+  /* ---------- make notes: he makes his own page of notes on paper, one small step at a time ----------
+     A topic turns this on with s.make (the parts of the page) and s.makeInfo – format in biology/content/make-ks3.js.
+     Three levels of help (P.make.lv), which move by themselves:
+       1 full: told how many facts to keep, then sentence starters and key words to copy
+       2 some: not told how many facts, starters only if he asks
+       3 own:  he picks and writes the key facts by himself, with a "stuck" button
+     Two topics in a row at 80% or more moves him up; under 50% moves him down. Topics repeated at the same level don't count. */
+  const LAYOUTS = {
+    sum: { t: 'One-page summary', d: 'A list of key points.', svg: () => mkSvg('A page with a title, a big idea, a list of key points, a picture and a tip',
+      mkL(70, 20, 130, 5) + mkL(25, 36, 175) + [56, 74, 92, 110, 128].map((y, i) => `<text x="20" y="${y + 5}" font-size="12" font-weight="700">${i + 1}</text>` + mkL(34, y, 118 - (i % 2) * 14)).join('') + '<rect x="130" y="52" width="50" height="50" rx="6" class="d-p" fill-opacity=".45"/>' + '<rect x="18" y="142" width="164" height="16" rx="5" class="d-o" fill-opacity=".6"/>') },
+    qa: { t: 'Questions and answers', d: 'Cover one side to test yourself.', svg: () => mkSvg('A page split by a line, with questions on the left and answers on the right',
+      mkL(70, 20, 130, 5) + mkL(25, 36, 175) + '<path d="M78 46 V160" stroke="currentColor" stroke-width="2"/>' + [60, 82, 104, 126, 148].map(y => `<text x="18" y="${y + 5}" font-size="13" font-weight="700">?</text>` + mkL(30, y, 68) + mkL(88, y - 4, 178) + mkL(88, y + 5, 150)).join('')) },
+    map: { t: 'Mind map', d: 'Branches from the middle.', svg: () => mkSvg('A mind map with a circle in the middle and five branches',
+      [[40, 36], [162, 36], [174, 100], [100, 148], [26, 100]].map(([x, y], i) => `<path d="M100 84 Q${(100 + x) / 2} ${(84 + y) / 2 - 8} ${x} ${y}" stroke="var(--d${i % 4 + 1})" stroke-width="4" fill="none"/><circle cx="${x}" cy="${y}" r="13" fill="var(--d${i % 4 + 1})"/>`).join('') + '<ellipse cx="100" cy="84" rx="34" ry="21" class="d-card" stroke="currentColor" stroke-width="2.5"/>' + mkL(82, 84, 118, 4)) }
+  };
+  function mkSvg(label, inner) { return `<svg viewBox="0 0 200 170" role="img" aria-label="${label}"><rect x="3" y="3" width="194" height="164" rx="6" class="d-card" stroke="currentColor" stroke-width="2"/>${inner}</svg>`; }
+  function mkL(x1, y, x2, w) { return `<path d="M${x1} ${y} H${x2}" stroke="currentColor" stroke-width="${w || 2.5}" stroke-linecap="round" opacity=".6"/>`; }
+  const MKHELP = ['', 'Full help', 'Some help', 'On his own'];
+  let MKS = null; // the topic on screen
+
+  function MK() {
+    const m = P.make = P.make || {};
+    m.lv = m.lv || 1; m.up = m.up || 0; m.log = m.log || []; m.cur = m.cur || {}; m.done = m.done || {};
+    return m;
+  }
+  function mkSteps(s, lv) {
+    const st = [['big']];
+    s.make.forEach((p, i) => { if (lv === 3) st.push(['own', i]); else st.push(['pick', i], ['write', i]); });
+    return st.concat([['pic'], ['trap'], ['check'], ['recall'], ['done']]);
+  }
+  const mkFacts = p => p.keep.map(k => ({ t: k[0], why: k[1], key: true })).concat(p.skip.map(k => ({ t: k[0], why: k[1], key: false })));
+  const mkWords = p => `<p class="mk-words">${p.words.map(w => `<span class="mk-word">${esc(w)}</span>`).join('')}</p>`;
+  const mkLines = p => `<ul class="mk-lines">${p.keep.map(k => `<li>${fmt(k[0])}</li>`).join('')}</ul>`;
+  const mkStarters = p => `<ul class="mk-lines">${p.keep.map(k => `<li>${fmt(k[2])}</li>`).join('')}</ul>`;
+  const mkSayLines = p => p.keep.map(k => sentence(k[0])).join(' ');
+  const mkReveal = (label, html, say) => `<div class="mk-rev"><button class="btn wide" data-act="mkReveal">${label}</button><div hidden>${html}${say ? sayBtn(say, { label: 'Listen' }) : ''}</div></div>`;
+  // where on his page this part goes
+  function mkWhere(lay, s, i) {
+    const p = s.make[i];
+    if (lay === 'qa') return `On the **left**, write this question: “${p.ask}” Write the answer on the **right**.`;
+    if (lay === 'map') return `Draw a thick **branch** from the middle. Write “**${p.h}**” on it. Then add thin twigs for the facts.`;
+    return `Write number **${i + 1}** and the heading “**${p.h}**”. Put the facts under it.`;
+  }
+
+  function paneMake(pane, s) {
+    MKS = { s, pane };
+    touch(s);
+    MK().cur[s.id] ? drawMake() : mkLanding();
+  }
+  function mkLanding() {
+    const s = MKS.s, m = MK(), d = m.done[s.id];
+    SAY.length = SAYBASE;
+    const tests = ['Is it the **meaning** of a key word?', 'Does it say what something **does**, or **why** it happens?', 'Would it **answer a question** in a test?'];
+    const intro = d ? 'You have already made a page for this topic. Get it out, and use it to test yourself.' : 'You are going to make your own page of notes, on paper. This will show you what is important and what you can leave out.';
+    MKS.pane.innerHTML = `<div class="intro"><p>${intro}</p>${sayBtn(intro)}</div>
+      ${d ? `<section class="note"><h2>Your page</h2><p>Made: <strong>${ago(d.t)}</strong>${d.rt ? ` · Last tested: <strong>${ago(d.rt)}</strong>` : ''}</p>
+        <button class="btn primary wide" data-act="mkTest">🧠 Test myself from my page</button></section>` : ''}
+      <section class="note"><div class="note-h"><h2>What is worth writing down?</h2>${sayBtn('What is worth writing down? Ask three questions about each fact. ' + tests.map(plain).join(' ') + ' If the answer is yes, it is a key fact.')}</div>
+        <p>Ask three questions about each fact:</p><ol class="mk-tests">${tests.map(t => `<li>${fmt(t)}</li>`).join('')}</ol>
+        <p>Examples and extra details can usually be left out.</p></section>
+      <section class="note"><div class="note-h"><h2>Get ready</h2>${sayBtn('Get ready. You need one sheet of paper, a pen, and a coloured pen. Spelling does not matter, and you can stop at any time. The app remembers your place.')}</div>
+        <ul><li>One sheet of paper, a pen and a coloured pen.</li><li>Spelling doesn't matter. These notes are just for you.</li><li>You can stop at any time. The app remembers your place.</li></ul></section>
+      <h2 class="grp">${d ? 'Or make a new page' : 'Choose how your page will look'}</h2>
+      <div class="mk-lays">${Object.keys(LAYOUTS).map(k => `<button class="mk-lay" data-act="mkStart" data-lay="${k}">${LAYOUTS[k].svg()}<strong>${LAYOUTS[k].t}</strong><small>${LAYOUTS[k].d}</small></button>`).join('')}</div>
+      ${d ? nextTab(s, 'make') : ''}`;
+  }
+
+  function drawMake() {
+    const s = MKS.s, m = MK(), cur = m.cur[s.id], steps = cur.again ? [['recall'], ['done']] : mkSteps(s, cur.lv), [k, i] = steps[cur.i], info = s.makeInfo, p = s.make[i];
+    SAY.length = SAYBASE;
+    if (k === 'done') return mkFinish();
+    const next = (label, act) => `<p class="mk-msg" id="mkmsg" role="status"></p><button class="btn primary wide" data-act="${act || 'mkNext'}">${label}</button>`;
+    const head = (t, say) => `<div class="note-h"><h2>${fmt(t)}</h2>${sayBtn(say)}</div>`;
+    const read = p => p.n.map(n => noteHTML(s.notes[n])).join('');
+    let body = '';
+    if (k === 'big') {
+      const how = { sum: `Write **${s.title}** at the top of your page and underline it. Write the big idea under it.`,
+        qa: `Write **${s.title}** at the top of your page and underline it. Write the big idea under it. Then draw a line down the page: a thin side on the left for questions, a wide side on the right for answers.`,
+        map: `Turn your paper sideways. Write **${s.title}** in the middle, with the big idea under it. Draw a circle around them.` }[cur.lay];
+      body = `<section class="note">${head('Start your page', how + ' The big idea: finish this sentence. ' + info.big[1].replace(/…/g, 'something'))}
+        <p>${fmt(how)}</p>
+        <figure class="mk-fig">${LAYOUTS[cur.lay].svg()}</figure>
+        <p><strong>The big idea.</strong> Finish this sentence:</p><p class="eq">${fmt(info.big[1])}</p>
+        ${mkReveal('Show me the big idea', `<p class="mk-ans">${fmt(info.big[0])}</p>`, info.big[0])}</section>${next('I\'ve written it →')}`;
+    } else if (k === 'pick') {
+      const facts = mkFacts(p), n = p.keep.length, on = cur.picks[i] || [], chk = cur.chk[i];
+      if (!cur.ord[i]) cur.ord[i] = shuffle(facts.map((f, x) => x));
+      const ask = cur.lv === 1 ? `Now tap the **${n === 1 ? 'one fact' : ['', '', 'two', 'three'][n] + ' facts'}** most worth writing down.` : 'Now tap every fact that is worth writing down. **You** decide how many.';
+      body = `<h2 class="grp">1. Read this</h2>${read(p)}
+        <h2 class="grp">2. Choose what matters</h2>
+        <div class="intro"><p>${fmt(ask)}</p>${sayBtn(ask)}</div>
+        <div class="opts mk-facts">${cur.ord[i].map(x => {
+          const f = facts[x], sel = on.includes(x), good = sel === f.key;
+          const verdict = f.key ? (sel ? '✓ Key fact. You spotted it.' : 'This is a key fact too.') : (sel ? 'This one is extra.' : '✓ Extra. Good choice to leave it out.');
+          return `<div class="optrow"><button class="opt mk-fact${chk ? (f.key ? ' mk-key' : ' mk-extra') : ''}" data-act="mkPick" data-x="${x}" aria-pressed="${sel}" ${chk ? 'disabled' : ''}>
+            <span class="mk-tick" aria-hidden="true">${chk ? (f.key ? '⭐' : '–') : ''}</span><span class="otext">${fmt(f.t)}${chk ? `<span class="mk-why${good ? ' ok' : ''}"><strong>${verdict}</strong> ${fmt(f.why)}</span>` : ''}</span></button>
+            ${sayBtn(chk ? sentence(f.t) + ' ' + verdict.replace('✓ ', '') + ' ' + f.why : f.t)}</div>`;
+        }).join('')}</div>
+        ${chk ? `<p class="mk-msg ok">You sorted ${cur.res[i]} out of ${facts.length} facts the right way.</p>${next('Next: write it down →')}` : next('Check my choices', 'mkCheck')}`;
+    } else if (k === 'write') {
+      const where = mkWhere(cur.lay, s, i);
+      body = `<section class="note">${head('Write it on your page', where + ' ' + (cur.lv === 1 ? 'Finish these lines in your own words. ' + p.keep.map(x => x[2].replace(/…/g, 'something')).join('. ') : 'Write the key facts in your own words. Keep them short.'))}
+        <p>${fmt(where)}</p>
+        ${cur.lv === 1 ? `<p><strong>Finish these lines.</strong> Say each one out loud first.</p>${mkStarters(p)}` : `<p><strong>Write the ${p.keep.length === 1 ? 'key fact' : p.keep.length + ' key facts'}</strong> in your own words. Keep them short.</p>${mkReveal('Give me a start', mkStarters(p))}`}
+        <p><strong>Words you can copy:</strong></p>${mkWords(p)}
+        ${mkReveal('Show me the whole thing', mkLines(p), mkSayLines(p))}</section>${next('I\'ve written it →')}`;
+    } else if (k === 'own') {
+      const where = mkWhere(cur.lay, s, i), ask = 'Read it, then write the **two or three** most important facts in your own words. Leave the rest out.';
+      body = `<h2 class="grp">1. Read this</h2>${read(p)}
+        <h2 class="grp">2. Write what matters</h2>
+        <section class="note">${head(p.h, ask + ' ' + where)}<p>${fmt(ask)}</p><p>${fmt(where)}</p>
+        ${mkReveal('I\'m stuck. Give me a start', mkStarters(p) + '<p><strong>Words you can copy:</strong></p>' + mkWords(p))}</section>${next('I\'ve written it →')}`;
+    } else if (k === 'pic') {
+      const where = cur.lay === 'map' ? 'Draw it in a space next to a branch.' : cur.lay === 'qa' ? 'Draw it at the bottom of your page.' : 'Draw it in a space on your page.', n = s.notes[info.draw[0]];
+      body = `<section class="note">${head('Add one picture', info.draw[1] + ' ' + where + ' It only takes a minute. It does not need to be neat.')}
+        <p>${fmt(info.draw[1])} ${where}</p><p>It only takes a minute. It doesn't need to be neat.</p>
+        <figure class="diagram">${diagram(n.diagram)}</figure></section>${next('I\'ve drawn it →')}`;
+    } else if (k === 'trap') {
+      const how = 'Use your coloured pen. Draw a box and write “Don\'t get caught out” in it. This is a mistake lots of people make.';
+      body = `<section class="note">${head('Don\'t get caught out', how + ' Finish this line: ' + info.trap[1].replace(/…/g, 'something'))}
+        <p>${how}</p><p><strong>Finish this line:</strong></p><p class="eq">${fmt(info.trap[1])}</p>
+        ${mkReveal('Show me the whole thing', `<p class="mk-ans">${fmt(info.trap[0])}</p>`, info.trap[0])}</section>${next('I\'ve written it →')}`;
+    } else if (k === 'check') {
+      const how = 'Look at your page. Is each key fact there? Your words can be different, as long as they mean the same. If one is missing, add it now.';
+      body = `<div class="intro"><p>${how}</p>${sayBtn(how)}</div>
+        ${s.make.map((q, j) => `<section class="note"><div class="note-h"><h2>${esc(q.h)}</h2>${sayBtn(mkSayLines(q))}</div>${mkLines(q)}
+          <div class="seg mk-seg"><button data-act="mkHave" data-j="${j}" data-v="1" class="${cur.have[j] === 1 ? 'on' : ''}" aria-pressed="${cur.have[j] === 1}">✓ It was there</button><button data-act="mkHave" data-j="${j}" data-v="0" class="${cur.have[j] === 0 ? 'on' : ''}" aria-pressed="${cur.have[j] === 0}">+ I've added it</button></div></section>`).join('')}
+        ${next('My page is finished →')}`;
+    } else if (k === 'recall') {
+      if (!cur.rq) { // three parts, starting with any he had to add
+        const miss = j => (cur.have[j] === 0 || (cur.star || []).includes(j)) ? 0 : 1;
+        cur.rq = shuffle(s.make.map((q, j) => j)).sort((a, b) => miss(a) - miss(b)).slice(0, 3); cur.ri = 0; cur.rr = [];
+      }
+      const q = s.make[cur.rq[cur.ri]], how = 'Turn your page over so you can\'t see it. Say your answer out loud.';
+      body = `<div class="count"><span>Memory check: ${cur.ri + 1} of ${cur.rq.length}</span></div>
+        <div class="intro"><p>${how}</p>${sayBtn(how)}</div>
+        <div class="qcard"><p class="qq">${fmt(q.ask)}</p>${sayBtn(q.ask)}</div>
+        ${cur.rshow ? `<section class="note"><div class="note-h"><h2>Answer</h2>${sayBtn(mkSayLines(q))}</div>${mkLines(q)}</section>
+          <p class="ask">Did you remember it?</p>
+          <div class="row2"><button class="btn again" data-act="mkRec" data-v="0">Not yet</button><button class="btn good" data-act="mkRec" data-v="1">Yes, I knew it</button></div>`
+          : '<button class="btn primary wide" data-act="mkShow">Show the answer</button>'}`;
+    }
+    const total = steps.length - 1;
+    MKS.pane.innerHTML = `${cur.again ? '' : `<div class="count"><span>Step ${cur.i + 1} of ${total}</span><span class="from">${p ? esc(p.h) : ''}</span></div>
+      <div class="progress" aria-hidden="true"><span style="width:${cur.i / total * 100}%"></span></div>`}${body}
+      <p class="center">${cur.i ? '<button class="linkbtn" data-act="mkBack">Go back a step</button>' : ''}<button class="linkbtn" data-act="mkQuit">${cur.again ? 'Stop the memory check' : 'Start this page again'}</button></p>`;
+    save();
+  }
+  function mkGo(d) { const c = MK().cur[MKS.s.id]; c.i += d; Speech.stop(); touch(MKS.s); drawMake(); window.scrollTo(0, 0); }
+
+  function mkFinish() {
+    const s = MKS.s, m = MK(), cur = m.cur[s.id], knew = cur.rr.filter(Boolean).length, star = cur.rq.filter((j, x) => !cur.rr[x]);
+    const old = m.done[s.id] || {};
+    let move = '';
+    if (cur.again) m.done[s.id] = Object.assign({}, old, { rt: now(), star });
+    else {
+      const there = Object.values(cur.have).filter(v => v === 1).length, n = s.make.length;
+      const spot = cur.lv === 3 ? null : [Object.values(cur.res).reduce((a, b) => a + b, 0), s.make.reduce((a, p) => a + p.keep.length + p.skip.length, 0)];
+      const f = spot ? spot[0] / spot[1] : there / n;
+      const repeat = m.log.some(e => e.id === s.id && e.lv === cur.lv);
+      m.log.push({ id: s.id, t: now(), lay: cur.lay, lv: cur.lv, spot, there: [there, n], knew: [knew, cur.rq.length] });
+      m.done[s.id] = { t: now(), lay: cur.lay, star };
+      if (!repeat && cur.lv === m.lv) {
+        if (f >= 0.8) { if (++m.up >= 2 && m.lv < 3) { m.lv++; m.up = 0; move = 'You are getting good at spotting what matters. Next time you will do a bit more by yourself.'; } }
+        else { m.up = 0; if (f < 0.5 && m.lv > 1) { m.lv--; move = 'Next time you will get a bit more help with choosing.'; } }
+      }
+    }
+    delete m.cur[s.id];
+    touch(s);
+    MKS.pane.innerHTML = `<div class="done"><p class="big">${cur.again ? '🧠 Memory check done!' : '🌟 You made your own notes!'}</p>
+      ${cur.again ? '' : gOdin()}
+      <p>You remembered <strong>${knew} out of ${cur.rq.length}</strong>.</p>
+      ${star.length ? `<p>Put a ⭐ on your page next to: <strong>${star.map(j => esc(s.make[j].h)).join(', ')}</strong>. Look at ${star.length > 1 ? 'those' : 'that'} first next time.</p>` : ''}
+      ${move ? `<p>${move}</p>` : ''}
+      <p>${cur.again ? 'Test yourself again in a few days.' : 'Keep your page somewhere safe. Come back <strong>tomorrow</strong> and test yourself from it.'}</p>
+      <a class="btn primary wide" href="#/part/${s.part}">Back to topics</a></div>`;
+  }
+  // the Progress page
+  function mkParentHTML() {
+    if (!SECTIONS.some(s => s.make)) return '';
+    const m = MK(), of = v => v ? v[0] + ' / ' + v[1] : '–';
+    return `<section class="note"><h2>Making his own notes</h2>
+      <p>Help level now: <strong>${MKHELP[m.lv]}</strong>. It changes by itself: two topics in a row with at least 80% moves up, and under 50% moves down.</p>
+      ${m.log.length ? `<div class="tablewrap"><table class="glog mk-log"><thead><tr><th>Date</th><th>Topic</th><th>Help</th><th>Sorted</th><th>On page</th><th>Recalled</th></tr></thead><tbody>${m.log.slice(-20).reverse().map(e => `<tr><td>${ago(e.t)}</td><td>${esc(BY[e.id] ? BY[e.id].title : e.id)}</td><td>${MKHELP[e.lv]}</td><td>${of(e.spot)}</td><td>${of(e.there)}</td><td>${of(e.knew)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="small"><strong>Sorted</strong>: facts he sorted correctly into key and extra. <strong>On page</strong>: parts already on his page when he checked it. <strong>Recalled</strong>: questions he answered from memory. The last two are what he told the app. The page itself is on paper, so ask to see it.</p>` : '<p class="small">No pages made yet. He can start from the <strong>Make notes</strong> tab in a topic.</p>'}</section>`;
   }
 
   /* ---------- flashcards ---------- */
@@ -1322,6 +1509,7 @@
         <div class="days">${days.map(d => `<span class="day ${d.on ? 'on' : ''}" title="${d.k}"><i></i><small>${d.lab}</small></span>`).join('')}</div>
         <p class="small">Revised on <strong>${active}</strong> of the last 14 days.</p></section>
       ${G ? gLogHTML() : ''}
+      ${mkParentHTML()}
       ${S.parts.filter(p => p.sections.length).map(p => `<h2 class="grp">${esc(p.title)}</h2>
         <div class="ptable">${p.sections.map(s => {
           const st = stats(s), lv = level(st);
@@ -1779,6 +1967,36 @@
 
   /* ---------- actions ---------- */
   const ACT = {
+    mkStart(el) { MK().cur[MKS.s.id] = { lay: el.dataset.lay, lv: MK().lv, i: 0, ord: {}, picks: {}, chk: {}, res: {}, have: {}, t0: now() }; mkGo(0); },
+    mkTest() { const m = MK(), d = m.done[MKS.s.id]; m.cur[MKS.s.id] = { again: true, i: 0, have: {}, star: d.star || [] }; mkGo(0); },
+    mkNext() {
+      const s = MKS.s, cur = MK().cur[s.id];
+      if (!cur.again && mkSteps(s, cur.lv)[cur.i][0] === 'check' && s.make.some((p, j) => cur.have[j] == null)) { document.getElementById('mkmsg').textContent = 'Answer for every part first. Tap one button in each box.'; return; }
+      mkGo(1);
+    },
+    mkBack() { mkGo(-1); },
+    mkQuit() {
+      const m = MK(), again = m.cur[MKS.s.id].again;
+      if (!again && !confirm('Start this page again from the beginning?')) return;
+      delete m.cur[MKS.s.id]; save(); mkLanding(); window.scrollTo(0, 0);
+    },
+    mkReveal(el) { el.nextElementSibling.hidden = false; el.hidden = true; },
+    mkPick(el) {
+      const s = MKS.s, cur = MK().cur[s.id], i = mkSteps(s, cur.lv)[cur.i][1], x = +el.dataset.x, a = cur.picks[i] = cur.picks[i] || [];
+      const at = a.indexOf(x); if (at < 0) a.push(x); else a.splice(at, 1);
+      el.setAttribute('aria-pressed', at < 0); document.getElementById('mkmsg').textContent = ''; save();
+    },
+    mkCheck() {
+      const s = MKS.s, cur = MK().cur[s.id], i = mkSteps(s, cur.lv)[cur.i][1], a = cur.picks[i] || [], n = s.make[i].keep.length, msg = document.getElementById('mkmsg');
+      if (!a.length) { msg.textContent = 'Tap at least one fact first.'; return; }
+      if (cur.lv === 1 && a.length !== n) { msg.textContent = `You have picked ${a.length}. Pick ${n}. Tap a fact again to un-pick it.`; return; }
+      cur.res[i] = mkFacts(s.make[i]).filter((f, x) => f.key === a.includes(x)).length; cur.chk[i] = 1;
+      touch(s); drawMake();
+      document.querySelector('.mk-facts').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+    mkHave(el) { const cur = MK().cur[MKS.s.id]; cur.have[el.dataset.j] = +el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); }); document.getElementById('mkmsg').textContent = ''; save(); },
+    mkShow() { MK().cur[MKS.s.id].rshow = true; drawMake(); },
+    mkRec(el) { const cur = MK().cur[MKS.s.id]; cur.rr[cur.ri] = +el.dataset.v; cur.rshow = false; if (cur.ri + 1 < cur.rq.length) { cur.ri++; mkGo(0); } else mkGo(1); },
     gStart() {
       const g = GD(), next = gUpcoming(); if (!next) return;
       const prev = g.log.length ? g.log[g.log.length - 1].ids : [];
