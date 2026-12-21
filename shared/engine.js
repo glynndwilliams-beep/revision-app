@@ -1636,6 +1636,12 @@
     res.ex = res.ex || {}; res.ex[i] = [got, max];
     save();
   }
+  /* Odin the cat says well done (shared/odin.js) */
+  function gOdin() {
+    if (!window.Odin) return '<p><strong>Well done!</strong> Now take a break.</p>';
+    const i = Odin.next();
+    return Odin.html(i, sayBtn('Well done! Now take a break. ' + Odin.scenes[i].idea, { label: 'Listen' }));
+  }
   function gFinish(top) {
     const g = GD(), cur = g.cur, t1 = now();
     if (cur.review) return gFinishReview(top, g, cur, t1);
@@ -1650,7 +1656,8 @@
     const line = (lab, v) => v ? `<li>${lab}: <strong>${v[0]} out of ${v[1]}</strong></li>` : '';
     app.innerHTML = top + `<main class="pane"><div class="done">
       <p class="big">🌟 Session finished!</p>
-      <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
+      ${gOdin()}
+      <p>That's everything for today. <strong>Stop here</strong>.</p>
       <ul class="gres">${line('Warm-up', entry.warm)}${cur.ids.map(id => { const x = entry.by[id]; return (cur.ids.length > 1 ? `<li class="gres-h">${esc(tname(id))}</li>` : '') + line('Flashcards known', x.cards) + line('Quick check', x.quiz) + line('Practice (right first time)', x.prac) + line('Exam marks', x.exam); }).join('')}</ul>
       ${gNextLine(nxt)}
       <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
@@ -1668,7 +1675,8 @@
     const line = (lab, v) => v ? `<li>${lab}: <strong>${v[0]} out of ${v[1]}</strong></li>` : '';
     app.innerHTML = top + `<main class="pane"><div class="done">
       <p class="big">🌟 Session finished!</p>
-      <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
+      ${gOdin()}
+      <p>That's everything for today. <strong>Stop here</strong>.</p>
       <ul class="gres">${line('Quick recap', entry.warm)}${line('Flashcards known', mix.cards)}${line('Mixed quiz', mix.quiz)}${line('Practice (right first time)', mix.prac)}${cur.ids.map(id => line('Exam marks · ' + esc(tname(id)), entry.by[id].exam)).join('')}</ul>
       ${finished ? `<p>🎉 <strong>Test revision done</strong> – every topic on the test has been covered. Good luck in the test!</p>` : ''}
       ${gNextLine(nxt)}
@@ -1686,7 +1694,8 @@
     const line = (lab, v) => v ? `<li>${lab}: <strong>${v[0]} out of ${v[1]}</strong></li>` : '';
     app.innerHTML = top + `<main class="pane"><div class="done">
       <p class="big">🌟 Review finished!</p>
-      <p>That's everything for today. <strong>Stop here</strong> – well done.</p>
+      ${gOdin()}
+      <p>That's everything for today. <strong>Stop here</strong>.</p>
       <ul class="gres">${line('Weak flashcards known', entry.rc)}${line('Weak questions right', entry.rq)}${line('Weak skills right first time', entry.rp)}</ul>
       <p>${cleared ? `🎉 <strong>${cleared}</strong> weak area${cleared > 1 ? 's' : ''} cleared today!` : 'Anything you got right today is one step closer to being cleared.'}${left ? ` Still to clear: ${left}.` : ' Nothing left to clear!'}</p>
       ${gNextLine(nxt)}

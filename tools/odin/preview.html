@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odin animations preview</title>
+<link rel="stylesheet" href="../../shared/styles.css">
+<style>
+  .pv { max-width: 1180px; margin: 0 auto; padding: 20px 18px 60px; }
+  .pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; margin: 16px 0 40px; }
+  .pv-card { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .pv-card[aria-pressed=true] { border-color: var(--accent); }
+  .pv-card strong { display: block; margin-top: .5em; line-height: 1.4; }
+  .pv-card small { color: var(--muted); }
+  .pv-app { max-width: 824px; margin: 0 auto; scroll-margin-top: 12px; }
+  .pv-tints { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+</style>
+</head>
+<body data-tint="cream" data-font="verdana">
+<div class="pv">
+  <h1>Odin's ten well-dones</h1>
+  <p>Tap one to see it on the finish screen below.</p>
+  <div class="pv-grid" id="grid"></div>
+  <h2>On the finish screen</h2>
+  <div class="pv-tints" id="tints"></div>
+  <div class="pv-app" id="app1"></div>
+</div>
+<script src="../../shared/odin.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let cur = 0;
+  $('grid').innerHTML = Odin.scenes.map((s, i) => `<button class="pv-card" data-i="${i}" aria-pressed="false">${Odin.pic(i)}<strong>${i + 1}. ${s.name}</strong><small>${s.idea}</small></button>`).join('');
+  $('tints').innerHTML = ['cream', 'blue', 'green', 'yellow', 'pink', 'white', 'dark'].map(t => `<button class="btn" data-t="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('');
+  function show(i) {
+    cur = i;
+    document.querySelectorAll('.pv-card').forEach((c, k) => c.setAttribute('aria-pressed', k === i));
+    $('app1').innerHTML = `<div class="done"><p class="big">🌟 Session finished!</p>${Odin.html(i)}
+      <ul class="gres"><li>Warm-up: <strong>5 out of 6</strong></li><li>Quick check: <strong>8 out of 10</strong></li><li>Exam marks: <strong>9 out of 12</strong></li></ul>
+      <p class="small">Next time: the next topic</p><button class="btn primary wide" id="again">Play again</button></div>`;
+    $('again').onclick = () => show(cur);
+  }
+  $('grid').onclick = e => { const c = e.target.closest('[data-i]'); if (c) { show(+c.dataset.i); $('app1').scrollIntoView({ behavior: 'smooth' }); } };
+  $('tints').onclick = e => { const t = e.target.closest('[data-t]'); if (t) document.body.dataset.tint = t.dataset.t; };
+  show(0);
+</script>
+</body>
+</html>

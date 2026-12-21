@@ -1,10 +1,10 @@
 /* Offline support for the whole Revision app (landing page and every subject).
    Network first, so updates arrive whenever there is internet; the saved copy is used offline.
    When you add or rename a file, add it to FILES and change VERSION. */
-const VERSION = 'rev-v34';
+const VERSION = 'rev-v35';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
-  './shared/engine.js', './shared/styles.css', './shared/subjects.js',
+  './shared/engine.js', './shared/odin.js', './shared/styles.css', './shared/subjects.js',
   './chemistry/', './chemistry/index.html', './chemistry/subject.js', './chemistry/icon-180.png',
   './chemistry/content/ks3-1.js', './chemistry/content/ks3-2.js',
   './chemistry/content/igcse-diagrams.js', './chemistry/content/igcse-1.js', './chemistry/content/igcse-2.js', './chemistry/content/igcse-3.js', './chemistry/content/exam-1.js', './chemistry/content/exam-2.js', './chemistry/content/exam-3.js', './chemistry/content/exam-ks3.js', './chemistry/content/more-ks3.js', './chemistry/content/more-ig1.js', './chemistry/content/more-ig2.js', './chemistry/content/more-ig3.js', './chemistry/content/more-ig4.js', './chemistry/content/pastpapers.js',
