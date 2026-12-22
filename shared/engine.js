@@ -1046,6 +1046,9 @@
   const ppUrl = f => f ? (/^https?:/.test(f) ? f : PPX.base + f) : '';
   const ppHref = (f, page) => `href="${esc(ppUrl(f) + (page > 1 ? '#page=' + page : ''))}" target="_blank" rel="noopener"`;
   const ppKey = e => e[0] + '|' + e[1];
+  // IGCSE sciences: Paper 1 is shared with Science (Double Award) 4SD0, so its cover names both; Paper 2 is triple science only.
+  const ppSci = PPX && /International GCSE (Biology|Chemistry|Physics) \(4(BI|CH|PH)1\)/.test(PPX.name);
+  const ppNote = p => !ppSci ? '' : /-1[BCP]$/.test(p[0]) ? 'Triple and double award' : /-2[BCP]$/.test(p[0]) ? 'Triple science only' : '';
   function ppDoneCount(list) { return list.filter(e => P.past[ppKey(e)]).length; }
   function panePast(pane, s) {
     touch(s);
@@ -1057,7 +1060,7 @@
       groups.map(g => {
         const p = PPBY[g.id];
         return `<section class="pp">
-          <div class="pp-h"><h2>${esc(p[1])} · ${esc(p[2])}</h2>${sayBtn(p[1] + ', ' + p[2] + '. ' + g.items.map(e => 'Question ' + e[1] + ', page ' + e[3]).join('. '))}</div>
+          <div class="pp-h"><h2>${esc(p[1])} · ${esc(p[2])}${ppNote(p) ? ` <small class="pp-note">${esc(ppNote(p))}</small>` : ''}</h2>${sayBtn(p[1] + ', ' + p[2] + '. ' + (ppNote(p) ? ppNote(p) + '. ' : '') +g.items.map(e => 'Question ' + e[1] + ', page ' + e[3]).join('. '))}</div>
           <ul class="pp-qs">${g.items.map(e => `<li><label class="chk"><input type="checkbox" data-pp="${esc(ppKey(e))}"${P.past[ppKey(e)] ? ' checked' : ''}><span><strong>Question ${esc(e[1])}</strong>${e[2] ? ` · ${e[2]} marks` : ''} · page ${e[3]}</span></label>
             <a class="btn small" ${ppHref(p[3], e[3])}>Open ↗</a></li>`).join('')}</ul>
           <div class="pp-links"><a class="btn" ${ppHref(p[3], 1)}>📄 Question paper</a>${p[4] ? `<a class="btn" ${ppHref(p[4], 1)}>✅ Mark scheme</a>` : ''}</div>
@@ -1075,10 +1078,11 @@
       <div class="sec-h"><span class="sec-h-icon" aria-hidden="true">🗂️</span><h1>Past papers</h1>${sayBtn('Past papers')}</div>
       <main class="pane"><div class="intro"><p>${hint}</p>${sayBtn(hint)}</div>
       <p class="small">${esc(PPX.name)}</p>
+      ${ppSci ? `<p class="small">This is the triple science course: you sit both papers. Paper 1 is also sat by Double Award students, so its front page says "Science (Double Award)" as well. Paper 2 is for triple science only.</p>` : ''}
       ${series.map(g => `<section class="pp"><div class="pp-h"><h2>${esc(g.name)}</h2></div>
         ${g.papers.map(p => {
           const qs = Object.values(tagged[p[0]] || {});
-          return `<div class="pp-row"><span class="pp-name">${esc(p[2])}${qs.length ? ` <small>${ppDoneCount(qs)} of ${qs.length} questions done</small>` : ''}</span>
+          return `<div class="pp-row"><span class="pp-name">${esc(p[2])}${ppNote(p) ? ` <small>${esc(ppNote(p))}</small>` : ''}${qs.length ? ` <small>${ppDoneCount(qs)} of ${qs.length} questions done</small>` : ''}</span>
             <span class="pp-links"><a class="btn" ${ppHref(p[3], 1)}>📄 Questions</a>${p[4] ? `<a class="btn" ${ppHref(p[4], 1)}>✅ Mark scheme</a>` : ''}</span></div>`;
         }).join('')}</section>`).join('')}
       <p class="small">The June papers from 2019 onwards are also split up by topic: open a topic and choose the Past papers tab. Papers from the last 12 months are only given to teachers, so they are not here yet. <a href="${esc(PPX.source)}" target="_blank" rel="noopener">Exam board website ↗</a></p>

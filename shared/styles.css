@@ -254,6 +254,7 @@ svg text { fill: currentColor; font-family: var(--font, Verdana, sans-serif); le
 .pp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .pp-row:first-of-type { border-top: 0; }
 .pp-name { font-weight: 700; }
+.pp-h h2 .pp-note { display: block; font-weight: 400; color: var(--muted); font-size: .8em; }
 .pp-name small { display: block; font-weight: 400; color: var(--muted); font-size: .8em; }
 .pp-count { font-weight: 700; color: var(--accent); }
 .btn.small { min-height: 44px; padding: .3em .8em; font-size: .9em; flex: none; }
