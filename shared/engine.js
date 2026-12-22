@@ -383,6 +383,7 @@
   const MKHELP = ['', 'Full help', 'Some help', 'On his own'];
   let MKS = null; // the topic on screen
 
+  const mkPics = s => (s.draw || []).slice(0, 2); // two pictures fit on the back of a page
   function MK() {
     const m = P.make = P.make || {};
     m.lv = m.lv || 1; m.up = m.up || 0; m.log = m.log || []; m.cur = m.cur || {}; m.done = m.done || {};
@@ -391,7 +392,7 @@
   function mkSteps(s, lv) {
     const st = [['big']];
     s.make.forEach((p, i) => { if (lv === 3) st.push(['own', i]); else st.push(['pick', i], ['write', i]); });
-    return st.concat((s.draw || []).length ? [['pic']] : [], [['trap'], ['check'], ['recall'], ['done']]);
+    return st.concat(mkPics(s).length ? [['pic']] : [], [['trap'], ['check'], ['recall'], ['done']]);
   }
   const mkFacts = p => p.keep.map(k => ({ t: k[0], why: k[1], key: true })).concat(p.skip.map(k => ({ t: k[0], why: k[1], key: false })));
   const mkWords = p => `<p class="mk-words">${p.words.map(w => `<span class="mk-word">${esc(w)}</span>`).join('')}</p>`;
@@ -477,7 +478,7 @@
         <section class="note">${head(p.h, ask + ' ' + where)}<p>${fmt(ask)}</p><p>${fmt(where)}</p>
         ${mkReveal('I\'m stuck. Give me a start', mkStarters(p) + '<p><strong>Words you can copy:</strong></p>' + mkWords(p))}</section>${next('I\'ve written it →')}`;
     } else if (k === 'pic') { // the topic's draw-and-label pictures (see "Draw and label"), on the back of his page
-      const n = (s.draw || []).length;
+      const n = mkPics(s).length;
       body = `<h2 class="grp">Add ${n > 1 ? n + ' pictures' : 'a picture'} on the back of your page</h2><div id="mkdraw"></div>`;
     } else if (k === 'trap') {
       const how = 'Use your coloured pen. Draw a box and write “Don\'t get caught out” in it. This is a mistake lots of people make.';
@@ -509,7 +510,7 @@
       <div class="progress" aria-hidden="true"><span style="width:${cur.i / total * 100}%"></span></div>`}${body}
       <p class="center">${cur.i ? '<button class="linkbtn" data-act="mkBack">Go back a step</button>' : ''}<button class="linkbtn" data-act="mkQuit">${cur.again ? 'Stop the memory check' : 'Start this page again'}</button></p>`;
     if (k === 'pic') {
-      DW = { pane: document.getElementById('mkdraw'), box: cur, st: { pics: s.draw.map(x => [s.id, x.t]) }, where: 'Use the **back** of your page. Fill about half of it.', done: () => next('Next step →') };
+      DW = { pane: document.getElementById('mkdraw'), box: cur, st: { pics: mkPics(s).map(x => [s.id, x.t]) }, where: 'Use the **back** of your page. Fill about half of it.', done: () => next('Next step →') };
       drawDw();
     }
     save();
@@ -529,7 +530,7 @@
     const say = `${how} ${s.title}. ${sentence(info.big[0])} ${s.make.map(p => sentence(p.h) + ' ' + mkSayLines(p)).join(' ')} Don't get caught out. ${sentence(info.trap[0])}`;
     return `<section class="pg-wrap"><div class="note-h"><h2>What your page could look like</h2>${sayBtn(say)}</div>
       <p>${how}</p><p class="pg-side">Front</p><div class="pg">${front}</div>
-      ${(s.draw || []).length ? `<p class="pg-side">Back</p><div class="pg">${s.draw.map(p => `<h3 class="pg-h">${esc(p.t)}</h3><figure class="diagram">${diagram(p.d)}</figure>`).join('')}</div>` : ''}</section>`;
+      ${mkPics(s).length ? `<p class="pg-side">Back</p><div class="pg">${mkPics(s).map(p => `<h3 class="pg-h">${esc(p.t)}</h3><figure class="diagram">${diagram(p.d)}</figure>`).join('')}</div>` : ''}</section>`;
   }
   /* the mind map: the title in the middle, with half of the branches down each side */
   function mkMap(s) {

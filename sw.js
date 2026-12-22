@@ -1,12 +1,12 @@
 /* Offline support for the whole Revision app (landing page and every subject).
    Network first, so updates arrive whenever there is internet; the saved copy is used offline.
    When you add or rename a file, add it to FILES and change VERSION. */
-const VERSION = 'rev-v44';
+const VERSION = 'rev-v45';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png',
   './shared/engine.js', './shared/odin.js', './shared/styles.css', './shared/subjects.js',
   './chemistry/', './chemistry/index.html', './chemistry/subject.js', './chemistry/icon-180.png',
-  './chemistry/content/ks3-1.js', './chemistry/content/ks3-2.js', './chemistry/content/draw-ks3.js',
+  './chemistry/content/ks3-1.js', './chemistry/content/ks3-2.js', './chemistry/content/draw-ks3.js', './chemistry/content/make-ks3.js',
   './chemistry/content/igcse-diagrams.js', './chemistry/content/igcse-1.js', './chemistry/content/igcse-2.js', './chemistry/content/igcse-3.js', './chemistry/content/exam-1.js', './chemistry/content/exam-2.js', './chemistry/content/exam-3.js', './chemistry/content/exam-ks3.js', './chemistry/content/more-ks3.js', './chemistry/content/more-ig1.js', './chemistry/content/more-ig2.js', './chemistry/content/more-ig3.js', './chemistry/content/more-ig4.js', './chemistry/content/pastpapers.js', './chemistry/content/note-diagrams.js', './chemistry/content/note-diagrams-ks3.js', './chemistry/content/note-diagrams-ig1.js', './chemistry/content/note-diagrams-ig2.js',
   './biology/', './biology/index.html', './biology/subject.js', './biology/content/ks3-1.js', './biology/content/ks3-2.js', './biology/content/draw-ks3.js', './biology/content/make-ks3.js', './biology/content/igcse-diagrams.js', './biology/content/igcse-1.js', './biology/content/igcse-2.js', './biology/content/igcse-3.js', './biology/content/igcse-4.js', './biology/content/more-ks3.js', './biology/content/more-ig1.js', './biology/content/more-ig2.js', './biology/content/more-ig3.js', './biology/content/pastpapers.js', './biology/content/note-diagrams.js', './biology/content/note-diagrams-ks3.js', './biology/content/note-diagrams-ig1.js', './biology/content/note-diagrams-ig2.js',
   './history/', './history/index.html', './history/subject.js',
@@ -23,7 +23,7 @@ const FILES = [
   './maths/content/ks3-1.js', './maths/content/ks3-2.js', './maths/content/ks3-3.js', './maths/content/ks3-4.js',
   './maths/content/igcse-1.js', './maths/content/igcse-2.js', './maths/content/igcse-3.js', './maths/content/igcse-4.js', './maths/content/igcse-5.js', './maths/content/more-ks3.js', './maths/content/ks3-5.js', './maths/content/more-ig1.js', './maths/content/more-ig2.js', './maths/content/pastpapers.js', './maths/content/note-diagrams.js', './maths/content/note-diagrams-2.js',
   './physics/', './physics/index.html', './physics/subject.js',
-  './physics/content/ks3-1.js', './physics/content/ks3-2.js', './physics/content/igcse-1.js', './physics/content/igcse-2.js', './physics/content/igcse-3.js', './physics/content/igcse-4.js', './physics/content/more-ks3.js', './physics/content/ks3-3.js', './physics/content/draw-ks3.js', './physics/content/more-ig1.js', './physics/content/more-ig2.js', './physics/content/more-ig3.js', './physics/content/pastpapers.js', './physics/content/note-diagrams.js', './physics/content/note-diagrams-2.js'
+  './physics/content/ks3-1.js', './physics/content/ks3-2.js', './physics/content/igcse-1.js', './physics/content/igcse-2.js', './physics/content/igcse-3.js', './physics/content/igcse-4.js', './physics/content/more-ks3.js', './physics/content/ks3-3.js', './physics/content/draw-ks3.js', './physics/content/make-ks3.js', './physics/content/more-ig1.js', './physics/content/more-ig2.js', './physics/content/more-ig3.js', './physics/content/pastpapers.js', './physics/content/note-diagrams.js', './physics/content/note-diagrams-2.js'
 ];
 
 self.addEventListener('install', e => {
