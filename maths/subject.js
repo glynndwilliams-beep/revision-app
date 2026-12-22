@@ -30,6 +30,9 @@ window.SUBJECT = {
     full: { warm: 4, quiz: 12, prac: 8, exam: 3 },
     half: { quiz: 6, prac: 4, exam: 2 }
   },
+  /* Make notes: what makes a fact worth writing down in Maths (the engine has its own version for other subjects) */
+  makeTests: ['Is it a **rule**, a **formula**, or the meaning of a key word?', 'Is it a **step** in a method, or **one** worked example?', 'Would it **help you answer a question** in a test?'],
+  makeSkip: 'One worked example is worth keeping. Extra examples, and things you already know, can be left out.',
   diagrams: {},
 
   /* Read-aloud rules for maths symbols. Runs before the shared rules. */
@@ -39,7 +42,7 @@ window.SUBJECT = {
     return t
       .replace(/([fg])⁻¹/g, '$1 inverse ').replace(/f\(x\)/g, 'f of x').replace(/d(y|s|v)\/d(x|t)/g, 'd $1 by d $2')
       .replace(/\^\(([^)]+)\)/g, ' to the power of $1 ').replace(/\^(−?\d+)/g, ' to the power of $1 ')
-      .replace(/∩/g, ' intersection ').replace(/∪/g, ' union ').replace(/∉/g, ' is not in ').replace(/∈/g, ' is in ').replace(/∅/g, ' the empty set ')
+      .replace(/∩/g, ' intersection ').replace(/∪/g, ' union ').replace(/∉/g, ' is not in ').replace(/∈/g, ' is in ').replace(/∅/g, ' the empty set ').replace(/⊂/g, ' is a subset of ').replace(/θ/g, ' theta ')
       .replace(/ℰ|ξ/g, ' the universal set ').replace(/∝/g, ' is proportional to ').replace(/′/g, ' complement ').replace(/→/g, ' to ')
       .replace(/km\/h/g, ' kilometres per hour').replace(/\bm\/s\b/g, ' metres per second').replace(/\bmph\b/g, ' miles per hour')
       .replace(/g\/cm³/g, ' grams per centimetre cubed').replace(/kg\/m³/g, ' kilograms per metre cubed')
@@ -50,7 +53,8 @@ window.SUBJECT = {
       .replace(/ⁿ/g, ' to the power n').replace(/²/g, ' squared').replace(/³/g, ' cubed')
       .replace(/≤/g, ' is less than or equal to ').replace(/≥/g, ' is greater than or equal to ').replace(/≠/g, ' is not equal to ')
       .replace(/ < /g, ' is less than ').replace(/ > /g, ' is greater than ').replace(/≈/g, ' is about ')
-      .replace(/(\d)\s?:\s?(\d)/g, '$1 to $2').replace(/(\d) : (\d)/g, '$1 to $2')
+      .replace(/(\d)(?: : |:)(?=\d)/g, '$1 to ')
+      .replace(/(\d) (?=\d+\/\d+\b)/g, '$1 and ').replace(/\bsomething\/(\w+)|(\w+)\/something\b/g, (m, a, b) => a ? 'something over ' + a : b + ' over something')
       .replace(/\b(\d+)\/(\d+)\b/g, (m, a, b) => WORDF[m] || a + ' over ' + b)
       .replace(/(\d)\s*-\s*(\d)/g, '$1 minus $2').replace(/−/g, ' minus ')
       .replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/=/g, ' equals ').replace(/°(?!C)/g, ' degrees')

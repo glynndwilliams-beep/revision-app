@@ -68,7 +68,7 @@
   // «…» marks text in the subject's other language (S.lang, e.g. German): shown in its own style and read by a voice for that language
   const FL = /«([^«»]+)»/g;
   const fmt = s => esc(s).replace(FL, (m, x) => `<span class="fl" lang="${S.lang ? S.lang.code : ''}">${x}</span>`).replace(VEC, '<span class="cv"><span>$1</span><span>$2</span></span>').replace(POW, '<sup>$1</sup>').replace(FRAC, '<span class="frac"><span class="fn">$1</span><span class="fd">$2</span></span>').replace(/\*\*(.+?)\*\*/g, '<strong class="kw">$1</strong>');
-  const plain = s => String(s == null ? '' : s).replace(/\*\*/g, '').replace(VEC, '($1, $2)').replace(POW, '^($1)').replace(FRAC, '$1/$2');
+  const plain = s => String(s == null ? '' : s).replace(/\*\*/g, '').replace(/(\d)(?=\{\d+\/\d+\})/g, '$1 ').replace(VEC, '($1, $2)').replace(POW, '^($1)').replace(FRAC, '$1/$2');
   const sentence = s => { s = plain(s).trim(); return /[.!?:]$/.test(s) ? s : s + '.'; };
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const now = () => Date.now();
@@ -416,15 +416,16 @@
   function mkLanding() {
     const s = MKS.s, m = MK(), d = m.done[s.id];
     SAY.length = SAYBASE;
-    const tests = ['Is it the **meaning** of a key word?', 'Does it say what something **does**, or **why** it happens?', 'Would it **answer a question** in a test?'];
+    const tests = S.makeTests || ['Is it the **meaning** of a key word?', 'Does it say what something **does**, or **why** it happens?', 'Would it **answer a question** in a test?'];
+    const skip = S.makeSkip || 'Examples and extra details can usually be left out.';
     const intro = d ? 'You have already made a page for this topic. Get it out, and use it to test yourself.' : 'You are going to make your own page of notes, on paper. This will show you what is important and what you can leave out.';
     MKS.pane.innerHTML = `<div class="intro"><p>${intro}</p>${sayBtn(intro)}</div>
       ${d ? `<section class="note"><h2>Your page</h2><p>Made: <strong>${ago(d.t)}</strong>${d.rt ? ` · Last tested: <strong>${ago(d.rt)}</strong>` : ''}</p>
         <button class="btn primary wide" data-act="mkTest">🧠 Test myself from my page</button>
         <details class="gnotes"><summary>See an example page</summary>${mkExample(s, d.lay)}</details></section>` : ''}
-      <section class="note"><div class="note-h"><h2>What is worth writing down?</h2>${sayBtn('What is worth writing down? Ask three questions about each fact. ' + tests.map(plain).join(' ') + ' If the answer is yes, it is a key fact.')}</div>
+      <section class="note"><div class="note-h"><h2>What is worth writing down?</h2>${sayBtn('What is worth writing down? Ask three questions about each fact. ' + tests.map(plain).join(' ') + ' If the answer is yes, it is a key fact. ' + skip)}</div>
         <p>Ask three questions about each fact:</p><ol class="mk-tests">${tests.map(t => `<li>${fmt(t)}</li>`).join('')}</ol>
-        <p>Examples and extra details can usually be left out.</p></section>
+        <p>${skip}</p></section>
       <section class="note"><div class="note-h"><h2>Get ready</h2>${sayBtn('Get ready. You need one sheet of paper, a pen, and a coloured pen. Spelling does not matter, and you can stop at any time. The app remembers your place.')}</div>
         <ul><li>One sheet of paper, a pen and a coloured pen.</li><li>Spelling doesn't matter. These notes are just for you.</li><li>You can stop at any time. The app remembers your place.</li></ul></section>
       <h2 class="grp">${d ? 'Or make a new page' : 'Choose how your page will look'}</h2>
