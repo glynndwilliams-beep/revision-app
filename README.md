@@ -14,6 +14,7 @@ One **Revision** app with a landing page that lists the available subjects. It w
 | `latin/` | Latin: 14 Year 9 (KS3) topics following the grammar of *Latin to GCSE*, plus 17 GCSE topics for OCR Latin (J282) – the Language paper (forms, constructions, vocabulary, exam technique) and the set-text skills (style features, the 8- and 10-mark questions, Vergil's Aeneid) |
 | `maths/` | Maths: 21 Year 9 (KS3) topics, plus 30 IGCSE topics for Edexcel International GCSE Maths A (4MA1, Higher) – number, algebra, sequences/functions/graphs/calculus, geometry and vectors, statistics and probability. Each topic has spec codes, notes, endless generated practice with diagrams, flashcards, a quiz, exam questions and key words. Every topic has a bank of **20 exam questions** with mark schemes, shown 3 at a time at random, like Chemistry (`examPick` in `maths/subject.js`, extra questions in `maths/content/more-*.js`) |
 | `physics/` | Physics: 11 Year 9 (KS3) topics, plus 28 IGCSE topics for Edexcel International GCSE Physics (4PH1), starting with **Equations to learn** (there is no equation sheet in the exam). Paper 2-only content and practicals are labelled. Most topics have **Practice** calculations made up fresh every time, with units. Every topic has a bank of **20 exam questions** with mark schemes, shown 3 at a time at random, like Chemistry (`examPick` in `physics/subject.js`, extra questions in `physics/content/more-*.js`) |
+| `timetable/` | The revision timetable: `plan.js` has the planning rules, `timetable.js` the screens |
 | `*/content/` | Each subject's topic content (notes, flashcards, quizzes and so on) |
 | `shared/` | The engine and styles every subject uses, plus `subjects.js` (the list of subjects on the landing page) |
 | `sw.js` | Offline support for the whole app |
@@ -76,6 +77,13 @@ When new content or subjects are added:
 - **Landing page**: one card per subject, showing how many topics he has started and when he last revised. Only subjects that are ready are shown.
 - **Inside a subject**: tap **‹ All subjects** to go back to the landing page. Settings (tints, text size, voice) are shared by all subjects.
 - **Topics** show a progress bar and a level (Not started → Started → Getting there → Strong).
+
+### 📅 Revision timetable (all subjects)
+- On the landing page. He picks a subject, ticks the topics he needs, and does the same for each subject. Year 9 topics are listed first; IGCSE and GCSE topics are in a fold-out list underneath.
+- The app fills in the weeks: 2 sessions of 30 minutes on school nights, 3 of 45 minutes on weekend days and 4 of 45 minutes on half-term weekdays. Subjects get equal shares. If there are more topics than sessions, it offers to put two short topics from one subject together.
+- The timetable shows a week at a time. Tapping a topic opens its **Make notes** tab, or **Notes** if it has none. He ticks each session when it's done. **Move sessions** swaps any two, and missed ones wait under **Still to do** with a *Move to next gap* button.
+- **🔒 Dates** (parent PIN, the same one as the guided session plans): half term, start date, each subject's exam date, days off, and the number and length of sessions. The first dates are a guess from the late May bank holiday. A subject stops the day before its exam. Without exam dates the timetable ends on the Sunday after half term.
+- After adding or renaming topics, run `python tools/topics/build.py` to update the list it uses (`shared/topics.js`).
 
 ### Activities in every subject
 - 📖 **Notes**: short cards, with diagrams in Chemistry. Every card has a 🔊 read-aloud button.

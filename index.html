@@ -37,9 +37,23 @@
     var hour = new Date().getHours();
     var hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
+    // the revision timetable: what is on today, or a way to start one
+    function ttCard() {
+      var t = load('revise.timetable.v1'), slots = t.slots || [], d = new Date();
+      var k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      var on = slots.filter(function (x) { return x.d === k; }), left = on.filter(function (x) { return !x.done; });
+      var name = function (x) { var s = window.SUBJECTS.filter(function (y) { return y.id === x.s; })[0]; return s ? s.icon + ' ' + s.title : ''; };
+      var line = !slots.length ? 'Pick your topics and make a timetable for the end of year exams.'
+        : left.length ? 'Today: ' + left.map(name).join(' · ') : on.length ? 'All done for today.' : slots.some(function (x) { return x.d > k; }) ? 'Nothing planned for today.' : 'See how you did.';
+      return '<a class="sec subject" style="margin:12px 0" href="timetable/"><span class="sec-icon" aria-hidden="true">📅</span><span class="sec-body">' +
+        '<span class="sec-title">' + (slots.length ? 'My revision timetable' : 'Build a revision timetable') + '</span><span class="lvl" style="white-space:normal">' + esc(line) + '</span></span></a>';
+    }
+    try { sessionStorage.removeItem('revise.tt.back'); } catch (e) {}
+
     document.getElementById('app').innerHTML =
       '<header class="top"><div class="brand"><span class="logo" aria-hidden="true">📚</span><h1>Revision</h1></div></header>' +
       '<div class="intro"><p>' + hello + '! Pick a subject to revise.</p></div>' +
+      ttCard() +
       '<div class="grid subjects">' + window.SUBJECTS.map(function (s) {
         var p = sum[s.id];
         var line = p && p.started ? p.started + ' of ' + p.total + ' topics started · last revised ' + ago(p.last) : 'Not started yet';

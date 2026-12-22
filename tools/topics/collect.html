@@ -1,0 +1,19 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Collect topics</title><pre id="out"></pre>
+<script src="../../shared/subjects.js"></script>
+<script>
+/* Opened by build.py. Loads each subject's content (not the engine) and lists its topics. */
+const out = [];
+function size(s) { return s.make ? s.make.length : Math.max(3, (s.notes || []).length); }
+(async () => {
+  for (const sub of window.SUBJECTS) {
+    const html = await (await fetch('../../' + sub.href + 'index.html')).text();
+    const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(x => !x.startsWith('../'));
+    window.SUBJECT = undefined;
+    for (const x of srcs) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = '../../' + sub.href + x; e.onload = ok; e.onerror = no; document.head.append(e); });
+    const S = window.SUBJECT;
+    out.push({ id: sub.id, title: sub.title, icon: sub.icon, parts: S.parts.filter(p => p.sections.length).map(p => ({ id: p.id, title: p.title,
+      topics: p.sections.map(s => [s.id, (s.code ? s.code + ' ' : '') + s.title, s.icon || '', size(s), s.make ? 1 : 0]) })) });
+  }
+  document.getElementById('out').textContent = 'TOPICS' + btoa(unescape(encodeURIComponent(JSON.stringify(out)))) + 'END';
+})().catch(e => { document.getElementById('out').textContent = 'FAILED ' + (e.message || e.type); });
+</script>

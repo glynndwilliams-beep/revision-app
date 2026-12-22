@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Timetable · Revision</title>
+  <meta name="theme-color" content="#FBF5E6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Revision">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icon-180.png">
+  <link rel="icon" type="image/png" href="../icon-180.png">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="timetable.css">
+</head>
+<body data-tint="cream" data-font="verdana">
+  <div id="app"><p style="padding:2em;text-align:center">Loading…</p></div>
+  <script src="../shared/subjects.js"></script>
+  <script src="../shared/topics.js"></script>
+  <script src="plan.js"></script>
+  <script src="timetable.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+    }
+  </script>
+</body>
+</html>

@@ -316,7 +316,9 @@
   function viewSection(s, tab) {
     const tabs = tabsFor(s), many = tabs.length > 5;
     if (!tabs.find(t => t[0] === tab)) tab = 'notes';
-    app.innerHTML = topbar('#/part/' + s.part, 'All topics') + `
+    // opened from the revision timetable: the back button goes back to it
+    let tt = ''; try { tt = sessionStorage.getItem('revise.tt.back'); } catch (e) { }
+    app.innerHTML = (tt === S.id + '/' + s.id ? topbar('../timetable/', 'My timetable') : topbar('#/part/' + s.part, 'All topics')) + `
       <div class="sec-h"><span class="sec-h-icon" aria-hidden="true">${s.icon}</span><h1>${s.code ? `<span class="code">${esc(s.code)}</span> ` : ''}${esc(s.title)}${s.paper2 ? ' <span class="badge p2">Paper 2 only</span>' : ''}${s.dates ? ` <span class="dates">${esc(s.dates)}</span>` : ''}</h1>${sayBtn(s.title)}</div>
       <nav class="tabs${many ? ' many' : ''}" role="tablist" style="--tabs:${tabs.length}">${tabs.map(([k, l, sl, i]) => `<a role="tab" aria-selected="${k === tab}" class="tab ${k === tab ? 'on' : ''}" href="#/s/${s.id}/${k}"><span class="ti" aria-hidden="true">${i}</span><span class="tl">${many ? sl : l}</span></a>`).join('')}</nav>
       <main id="pane" class="pane"></main>`;
