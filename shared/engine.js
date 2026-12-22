@@ -1541,7 +1541,7 @@
   /* ---------- guided sessions ----------
      A subject can set S.guided = { part, order: [topic ids], full: { warm, quiz, prac, exam }, half: { quiz, prac, exam } }.
      Then the part's home page gets a "Start today's session" button (#/today) that takes the topics in order, one session at a time:
-     a warm-up on the last session's topic(s), then for each topic: notes → quiz → practice → exam questions → done.
+     a warm-up on the last session's topic(s), then for each topic: notes → flashcards → draw and label → quiz → practice → exam questions → done.
      There is no clock: each session is a fixed amount of work. A parent can join a topic with the next one (two topics in one
      session, each half as long) or skip topics on a PIN-protected plan page (#/plan). Every finished session is logged for the
      Progress page. The plan is kept in its own key, so resetting progress doesn't clear it. */
@@ -1567,13 +1567,13 @@
     else if (w && !w.fixed) { const d = today(); if (!w.days.includes(d)) w.days.push(d); if (w.days.length >= 2) w.fixed = now(); }
     save();
   }
-  const weakItem = w => w && BY[w.s] && (w.k === 'q' ? (BY[w.s].quiz || []).find(q => q.q === w.r) : w.k === 'c' ? (BY[w.s].cards || []).find(c => c.q === w.r) : (BY[w.s].practice || []).find(g => g.title === w.r));
-  const WKIND = { q: 'Quiz', c: 'Flashcard', p: 'Practice skill' };
+  const weakItem = w => w && BY[w.s] && (w.k === 'q' ? (BY[w.s].quiz || []).find(q => q.q === w.r) : w.k === 'c' ? (BY[w.s].cards || []).find(c => c.q === w.r) : w.k === 'd' ? (BY[w.s].draw || []).find(d => d.t === w.r) : (BY[w.s].practice || []).find(g => g.title === w.r));
+  const WKIND = { q: 'Quiz', c: 'Flashcard', d: 'Picture', p: 'Practice skill' };
   const weakOpen = () => Object.entries(WK()).filter(([key, w]) => !w.fixed && weakItem(w));
   const gOrd = (a, b) => (GORDER.indexOf(a) + 1 || 999) - (GORDER.indexOf(b) + 1 || 999);
   /* the next review session: the weak questions and skills (in the parent's chosen topics, if any), most often missed first */
   function gReviewPlan() {
-    const R = Object.assign({ quiz: 12, cards: 12, prac: 10, skills: 6 }, G.review || {});
+    const R = Object.assign({ quiz: 12, cards: 12, prac: 10, skills: 6, draw: 2 }, G.review || {});
     let open = weakOpen();
     const tops = [...new Set(open.map(([, w]) => w.s))], only = (GP.revOnly || []).filter(id => tops.includes(id));
     if (only.length) open = open.filter(([, w]) => only.includes(w.s));
@@ -1582,8 +1582,9 @@
     const rq = open.filter(([, w]) => w.k === 'q').sort(ord).slice(0, R.quiz).map(x => x[0]);
     const rp = open.filter(([, w]) => w.k === 'p').sort(ord).slice(0, R.skills).map(x => x[0]);
     const rc = open.filter(([, w]) => w.k === 'c').sort(ord).slice(0, R.cards).map(x => x[0]);
-    const W = WK(), ids = [...new Set(rq.concat(rp, rc).map(k => W[k].s))].sort(gOrd);
-    return { review: true, ids, rq, rp, rc, pn: rp.length ? Math.min(R.prac, Math.max(4, rp.length * 2)) : 0 };
+    const rd = open.filter(([, w]) => w.k === 'd').sort(ord).slice(0, R.draw).map(x => x[0]);
+    const W = WK(), ids = [...new Set(rq.concat(rp, rc, rd).map(k => W[k].s))].sort(gOrd);
+    return { review: true, ids, rq, rp, rc, rd, pn: rp.length ? Math.min(R.prac, Math.max(4, rp.length * 2)) : 0 };
   }
   function gReviewDue() {
     if (GP.forceReview) return true; // the parent asked for a review next
@@ -1602,6 +1603,7 @@
   function gReviewSteps(plan) {
     const steps = [];
     if ((plan.rc || []).length) steps.push({ k: 'rcards', n: plan.rc.length });
+    if ((plan.rd || []).length) steps.push({ k: 'rdraw', n: plan.rd.length, pics: plan.rd.map(k => [WK()[k].s, WK()[k].r]) });
     if (plan.rq.length) steps.push({ k: 'rquiz', n: plan.rq.length });
     if (plan.rp.length) steps.push({ k: 'rprac', n: plan.pn });
     steps.push({ k: 'done' });
@@ -1627,6 +1629,8 @@
     const secs = plan.ids.map(id => BY[id]), tot = k => secs.reduce((a, s) => a + ((s[k] || []).length), 0), T = Object.assign({ warm: 4, quiz: 12, prac: 8 }, G.test || {}), steps = [];
     secs.forEach(s => { if ((s.notes || []).length) steps.push({ k: 'notes', id: s.id }); }); // the notes on each topic first, then questions
     if (plan.warm.length) steps.push({ k: 'warm', ids: plan.warm, n: Math.min(T.warm, plan.warm.reduce((a, id) => a + BY[id].quiz.length, 0)) });
+    const pics = drawPick(plan.ids, G.full.draw ? 2 : 0);
+    if (pics.length) steps.push({ k: 'tdraw', n: pics.length, pics });
     if (tot('quiz')) steps.push({ k: 'tquiz', n: Math.min(T.quiz, tot('quiz')) });
     if (G.full.prac && tot('practice')) steps.push({ k: 'tprac', n: T.prac });
     const ex = plan.ids.length === 1 ? 3 : plan.ids.length === 2 ? 2 : 1;
@@ -1661,7 +1665,8 @@
     }
     return out;
   }
-  const STEPNAME = { warm: ['🔥', 'Warm-up'], notes: ['📖', 'Learn'], quiz: ['✅', 'Quick check'], prac: [S.practiceIcon || '🧮', 'Practise'], exam: ['📝', 'Exam questions'], cards: ['🃏', 'Flashcards'], rcards: ['🃏', 'Weak flashcards'], rquiz: ['🔁', 'Weak questions'], rprac: ['🎯', 'Weak skills'], tcards: ['🃏', 'Mixed flashcards'], tquiz: ['✅', 'Mixed quiz'], tprac: [S.practiceIcon || '🧮', 'Mixed practice'], done: ['🌟', 'Done'] };
+  const STEPNAME = { warm: ['🔥', 'Warm-up'], notes: ['📖', 'Learn'], quiz: ['✅', 'Quick check'], prac: [S.practiceIcon || '🧮', 'Practise'], exam: ['📝', 'Exam questions'], cards: ['🃏', 'Flashcards'], draw: ['✏️', 'Draw and label'], tdraw: ['✏️', 'Draw and label'], rdraw: ['✏️', 'Pictures to draw again'], rcards: ['🃏', 'Weak flashcards'], rquiz: ['🔁', 'Weak questions'], rprac: ['🎯', 'Weak skills'], tcards: ['🃏', 'Mixed flashcards'], tquiz: ['✅', 'Mixed quiz'], tprac: [S.practiceIcon || '🧮', 'Mixed practice'], done: ['🌟', 'Done'] };
+  const stepUnit = x => `${x.n} ${/cards/.test(x.k) ? 'card' : /draw/.test(x.k) ? 'picture' : 'question'}${x.n > 1 ? 's' : ''}`;
   function todayCard() {
     const g = GD(), cur = g.cur, next = gUpcoming();
     if (cur) {
@@ -1681,12 +1686,69 @@
       const s = BY[id];
       if ((s.notes || []).length) steps.push({ k: 'notes', id });
       if (c.cards && (s.cards || []).length) steps.push({ k: 'cards', id, n: Math.min(c.cards, s.cards.length) });
+      const pics = drawPick([id], c.draw || 0);
+      if (pics.length) steps.push({ k: 'draw', id, n: pics.length, pics });
       if ((s.quiz || []).length) steps.push({ k: 'quiz', id, n: Math.min(c.quiz, s.quiz.length) });
       if (c.prac && (s.practice || []).length) steps.push({ k: 'prac', id, n: c.prac });
       if ((s.exam || []).length) steps.push({ k: 'exam', id, n: Math.min(c.exam, examGroups(s).length) });
     });
     steps.push({ k: 'done' });
     return steps;
+  }
+  /* Draw and label: a topic can have s.draw = [{ d: diagram name, t: title, how: what to draw, labels: [...], off: [...] }] (see content/draw-ks3.js).
+     G.full.draw / G.half.draw say how many pictures each topic gets. For each one: look at it → hide it and draw it on paper from memory → tick
+     the labels he got. The help picture is made from the same diagram, with each label swapped for a number.
+     A label is the words exactly as they are in the diagram (a list when they are split over two lines). off = other words to hide, as they give answers away.
+     P.draw[topic|title] = { n: times done, t, got, max }; a picture with a label missed is a weak area. */
+  let DW = null;
+  const drawOf = pic => ((BY[pic[0]] || {}).draw || []).find(p => p.t === pic[1]);
+  const labName = l => [].concat(l).join(' ');
+  function drawPick(ids, n) { // n pictures shared between the topics, least often drawn first
+    const seen = (id, p) => ((P.draw || {})[id + '|' + p.t] || {}).n || 0, out = [];
+    const lists = ids.map(id => ((BY[id] || {}).draw || []).slice().sort((a, b) => seen(id, a) - seen(id, b)).map(p => [id, p.t]));
+    for (let k = 0; out.length < n && lists.some(l => l[k]); k++) lists.forEach(l => { if (l[k] && out.length < n) out.push(l[k]); });
+    return out;
+  }
+  function drawBlank(p) { // the diagram with numbers in place of its labels
+    const box = document.createElement('div'); box.innerHTML = diagram(p.d);
+    const same = (el, t) => el.textContent.trim() === t;
+    box.querySelectorAll('text').forEach(el => {
+      const i = p.labels.findIndex(l => [].concat(l).some(t => same(el, t)));
+      if (i < 0) { if ((p.off || []).some(t => same(el, t))) el.remove(); return; }
+      if (!same(el, [].concat(p.labels[i])[0])) return el.remove();
+      el.textContent = i + 1; el.setAttribute('font-size', 20); el.setAttribute('font-weight', 700);
+    });
+    const svg = box.querySelector('svg'); if (svg) svg.setAttribute('aria-label', p.t + ', with numbers instead of labels');
+    return box.innerHTML;
+  }
+  function drawDw() {
+    SAY.length = SAYBASE;
+    const cur = GD().cur, st = DW.st, pics = st.pics.filter(drawOf), d = cur.dw = cur.dw || { i: 0, ph: 'look', have: [], got: 0, max: 0 };
+    if (d.i >= pics.length) { DW.pane.innerHTML = `<div class="done"><p class="big">✏️ Drawing done!</p><p>You remembered <strong>${d.got} out of ${d.max}</strong> labels.</p></div>` + DW.done(d.got, d.max); return; }
+    DW.pic = pics[d.i]; const p = drawOf(DW.pic), n = p.labels.length;
+    const head = (h, say) => `<div class="note-h"><h2>${h}</h2>${sayBtn(say)}</div>`;
+    const count = pics.length > 1 ? `<p class="small">Picture ${d.i + 1} of ${pics.length}</p>` : '';
+    const fig = (inner, cls) => `<figure class="diagram ${cls || ''}">${inner}</figure>`;
+    let body;
+    if (d.ph === 'look') body = head('👀 Look: ' + esc(p.t), `${p.t}. Look carefully at the picture. Read each label out loud. The labels to remember are: ${p.labels.map(labName).join(', ')}.`)
+      + `<p>Look carefully. Read each label out loud. There are <strong>${n} labels</strong> to remember:</p>
+        <div class="mk-words">${p.labels.map(l => `<span class="mk-word">${esc(labName(l))}</span>`).join('')}</div>${fig(diagram(p.d))}
+        <button class="btn primary wide" data-act="dwPh" data-ph="draw">Hide it – I'm ready to draw →</button>`;
+    else if (d.ph === 'draw') body = head('✏️ Draw: ' + esc(p.t), `${p.how} Make it big, about half a page. Then add ${n} labels, with straight lines.`)
+      + `<p>${fmt(p.how)}</p><p>Make it <strong>big</strong>, about half a page. Then add <strong>${n} labels</strong>, with straight lines.</p>
+        <div class="dw-help"><p class="small">Stuck? That's fine – use some help:</p>
+        <details class="gnotes"><summary>Show the picture without its labels</summary>${fig(drawBlank(p))}</details>
+        <details class="gnotes"><summary>Show the words to copy</summary><div class="mk-words dw-words">${p.labels.map(labName).sort((a, b) => a.localeCompare(b)).map(l => `<span class="mk-word">${esc(l)}</span>`).join('')}</div></details></div>
+        <button class="btn primary wide" data-act="dwPh" data-ph="check">I've drawn it – check →</button>
+        <button class="btn wide" data-act="dwPh" data-ph="look">← Look again</button>`;
+    else body = head('✅ Check: ' + esc(p.t), 'Compare your drawing with this one. Tap each label you got in the right place. Spelling does not matter here. Add any you missed in a different colour.')
+      + `<p>Compare your drawing with this one.</p>${fig(diagram(p.d))}
+        <p><strong>Tap each label you got in the right place.</strong> Spelling doesn't matter here.</p>
+        <div class="dw-labs">${p.labels.map((l, j) => `<button class="opt mk-fact" data-act="dwLab" data-j="${j}" aria-pressed="${d.have.includes(j)}"><span class="mk-tick" aria-hidden="true"></span><span>${esc(labName(l))}</span></button>`).join('')}</div>
+        <p>Add any you missed to your drawing, in a <strong>different colour</strong>.</p>
+        <p class="mk-msg" id="dwmsg" role="status"></p>
+        <button class="btn primary wide" data-act="dwDone">${d.i + 1 < pics.length ? 'Next picture →' : 'Done →'}</button>`;
+    DW.pane.innerHTML = `${count}<section class="note">${body}</section>`;
   }
   function viewToday() {
     const g = GD(), cur = g.cur;
@@ -1705,7 +1767,7 @@
         app.innerHTML = top + `<main class="pane">
           <div class="intro"><p>📝 <strong>Test revision.</strong> Start with the notes on the topics below, then move on to the questions${next.warm.length ? ', with a few on the topics you\'ve already revised' : ''}. If you make mistakes, you can look back at the notes. ${next.left > 1 ? `This is one of ${next.left} test sessions still to do.` : 'This is the last test session.'}</p>${sayBtn(say)}</div>
           ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Test topic</small>${esc(tname(id))}</span></div>`).join('')}
-          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${x.k === 'warm' ? 'Quick recap' : x.k === 'notes' ? 'Notes' : STEPNAME[x.k][1]} <small>(${x.k === 'notes' ? esc(tname(x.id)) : `${x.n} question${x.n > 1 ? 's' : ''}`}${x.k === 'exam' && next.ids.length > 1 ? ' · ' + esc(tname(x.id)) : x.k === 'warm' ? ' on topics already revised' : ''})</small></li>`).join('')}</ol>
+          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${x.k === 'warm' ? 'Quick recap' : x.k === 'notes' ? 'Notes' : STEPNAME[x.k][1]} <small>(${x.k === 'notes' ? esc(tname(x.id)) : stepUnit(x)}${x.k === 'exam' && next.ids.length > 1 ? ' · ' + esc(tname(x.id)) : x.k === 'warm' ? ' on topics already revised' : ''})</small></li>`).join('')}</ol>
           <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
         return;
       }
@@ -1715,7 +1777,7 @@
         app.innerHTML = top + `<main class="pane">
           <div class="intro"><p>🔁 <strong>Review session.</strong> Today you go back over things you found hard before. Get each one right on two different days and it's cleared. Have paper and a pencil ready.</p>${sayBtn(say)}</div>
           ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Weak areas in</small>${esc(tname(id))}</span></div>`).join('')}
-          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]} <small>(${x.n} ${/cards/.test(x.k) ? 'card' : 'question'}${x.n > 1 ? 's' : ''})</small></li>`).join('')}</ol>
+          <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]} <small>(${stepUnit(x)})</small></li>`).join('')}</ol>
           <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
         return;
       }
@@ -1725,7 +1787,7 @@
       app.innerHTML = top + `<main class="pane">
         <div class="intro"><p>${two ? 'Two topics today, so each part is shorter. ' : ''}Do each step in order, then tap <strong>Next</strong>. When you reach the end, stop – you're done for today. Have paper and a pencil ready.</p>${sayBtn(say)}</div>
         ${next.ids.map(id => `<div class="gtopic"><span aria-hidden="true">${BY[id].icon}</span><span><small>Topic ${tnum(id)} of ${GORDER.length}</small>${esc(tname(id))}</span></div>`).join('')}
-        <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]}${x.k === 'warm' ? ` <small>(${x.n} questions on ${x.ids.map(id => esc(tname(id))).join(' and ')})</small>` : x.n ? ` <small>(${x.n} ${/cards/.test(x.k) ? 'card' : 'question'}${x.n > 1 ? 's' : ''}${two ? ' · ' + esc(tname(x.id)) : ''})</small>` : two ? ` <small>(${esc(tname(x.id))})</small>` : ''}</li>`).join('')}</ol>
+        <ol class="gsteps">${steps.filter(x => x.k !== 'done').map(x => `<li><span aria-hidden="true">${STEPNAME[x.k][0]}</span> ${STEPNAME[x.k][1]}${x.k === 'warm' ? ` <small>(${x.n} questions on ${x.ids.map(id => esc(tname(id))).join(' and ')})</small>` : x.n ? ` <small>(${stepUnit(x)}${two ? ' · ' + esc(tname(x.id)) : ''})</small>` : two ? ` <small>(${esc(tname(x.id))})</small>` : ''}</li>`).join('')}</ol>
         <button class="btn primary wide" data-act="gStart">▶ Start</button></main>`;
       return;
     }
@@ -1740,6 +1802,7 @@
     if (st.k === 'tquiz') intro = `Mixed quiz: ${st.n} questions on ${cur.ids.map(tname).join(', ')}.`;
     if (st.k === 'tprac') intro = `Mixed practice: ${st.n} questions on ${cur.ids.map(tname).join(', ')}. Use paper for working out. Stuck? Tap Hint.`;
     if (st.k === 'cards') intro = `Flashcards: ${st.n} cards on **${s.title}**. Say the answer out loud, then turn the card over and be honest – did you know it?`;
+    if (/draw$/.test(st.k)) intro = `Draw and label ${st.n > 1 ? st.n + ' pictures' : 'a picture'}${st.k === 'rdraw' ? ' you found hard before' : ''}. Look at the picture, hide it, then draw it on paper from memory. It doesn't need to be neat.`;
     if (st.k === 'rcards') intro = `Weak flashcards: ${st.n} card${st.n > 1 ? 's' : ''} you didn't know before. Say the answer, then turn the card over.`;
     if (st.k === 'rquiz') intro = `Weak questions: ${st.n} quiz question${st.n > 1 ? 's' : ''} you got wrong before. Read each one carefully.`;
     if (st.k === 'rprac') intro = `Weak skills: ${st.n} practice questions on skills you found hard. Take your time and use paper. Stuck? Tap Hint.`;
@@ -1773,6 +1836,14 @@
       CS = { items: shuffle(items), i: 0, known: 0, uniq: items.length, flipped: false, secs, mode: 'all', pane: gp, gw: true,
         onDone: (sc, n) => { cur.res.rcards = [sc, n]; save(); return stepDone(); } };
       return drawCard();
+    }
+    if (/draw$/.test(st.k)) {
+      DW = { pane: gp, st, done: (sc, n) => {
+        if (st.k === 'rdraw') cur.res.rdraw = [sc, n];
+        else if (st.k === 'tdraw') (cur.res.mix = cur.res.mix || {}).draw = [sc, n];
+        else (cur.res[st.id] = cur.res[st.id] || {}).draw = [sc, n];
+        save(); return stepDone(); } };
+      return drawDw();
     }
     if (st.k === 'rquiz' || st.k === 'rprac') {
       const W = WK(), secs = cur.ids.map(id => BY[id]).filter(Boolean);
@@ -1838,7 +1909,7 @@
     const g = GD(), cur = g.cur, t1 = now();
     if (cur.review) return gFinishReview(top, g, cur, t1);
     if (cur.test) return gFinishTest(top, g, cur, t1);
-    const sum = id => { const x = cur.res[id] || {}, ex = Object.values(x.ex || {}); return { cards: x.cards || null, quiz: x.quiz || null, prac: x.prac || null, exam: ex.length ? [ex.reduce((a, e) => a + e[0], 0), ex.reduce((a, e) => a + e[1], 0)] : null }; };
+    const sum = id => { const x = cur.res[id] || {}, ex = Object.values(x.ex || {}); return { cards: x.cards || null, draw: x.draw || null, quiz: x.quiz || null, prac: x.prac || null, exam: ex.length ? [ex.reduce((a, e) => a + e[0], 0), ex.reduce((a, e) => a + e[1], 0)] : null }; };
     const entry = { t0: cur.t0, t1, ids: cur.ids, warm: cur.res.warm || null, by: {} };
     cur.ids.forEach(id => { entry.by[id] = sum(id); });
     g.log.push(entry);
@@ -1850,7 +1921,7 @@
       <p class="big">🌟 Session finished!</p>
       ${gOdin()}
       <p>That's everything for today. <strong>Stop here</strong>.</p>
-      <ul class="gres">${line('Warm-up', entry.warm)}${cur.ids.map(id => { const x = entry.by[id]; return (cur.ids.length > 1 ? `<li class="gres-h">${esc(tname(id))}</li>` : '') + line('Flashcards known', x.cards) + line('Quick check', x.quiz) + line('Practice (right first time)', x.prac) + line('Exam marks', x.exam); }).join('')}</ul>
+      <ul class="gres">${line('Warm-up', entry.warm)}${cur.ids.map(id => { const x = entry.by[id]; return (cur.ids.length > 1 ? `<li class="gres-h">${esc(tname(id))}</li>` : '') + line('Flashcards known', x.cards) + line('Picture labels right', x.draw) + line('Quick check', x.quiz) + line('Practice (right first time)', x.prac) + line('Exam marks', x.exam); }).join('')}</ul>
       ${gNextLine(nxt)}
       <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
     window.scrollTo(0, 0);
@@ -1869,7 +1940,7 @@
       <p class="big">🌟 Session finished!</p>
       ${gOdin()}
       <p>That's everything for today. <strong>Stop here</strong>.</p>
-      <ul class="gres">${line('Quick recap', entry.warm)}${line('Flashcards known', mix.cards)}${line('Mixed quiz', mix.quiz)}${line('Practice (right first time)', mix.prac)}${cur.ids.map(id => line('Exam marks · ' + esc(tname(id)), entry.by[id].exam)).join('')}</ul>
+      <ul class="gres">${line('Quick recap', entry.warm)}${line('Flashcards known', mix.cards)}${line('Picture labels right', mix.draw)}${line('Mixed quiz', mix.quiz)}${line('Practice (right first time)', mix.prac)}${cur.ids.map(id => line('Exam marks · ' + esc(tname(id)), entry.by[id].exam)).join('')}</ul>
       ${finished ? `<p>🎉 <strong>Test revision done</strong> – every topic on the test has been covered. Good luck in the test!</p>` : ''}
       ${gNextLine(nxt)}
       <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
@@ -1877,8 +1948,8 @@
   }
   const gNextLine = nxt => nxt ? `<p class="small">Next time: ${nxt.test ? '📝 test revision on ' + nxt.ids.map(id => esc(tname(id))).join(', ') : nxt.review ? '🔁 a review of weak areas' : nxt.ids.map(id => esc(tname(id))).join(' + ')}</p>` : '<p class="small">That was the last topic! 🏆</p>';
   function gFinishReview(top, g, cur, t1) {
-    const W = WK(), keys = cur.rq.concat(cur.rp, cur.rc || []), cleared = keys.filter(k => W[k] && W[k].fixed && W[k].fixed >= cur.t0).length;
-    const entry = { t0: cur.t0, t1, ids: cur.ids, review: true, rq: cur.res.rquiz || null, rp: cur.res.rprac || null, rc: cur.res.rcards || null, cleared };
+    const W = WK(), keys = cur.rq.concat(cur.rp, cur.rc || [], cur.rd || []), cleared = keys.filter(k => W[k] && W[k].fixed && W[k].fixed >= cur.t0).length;
+    const entry = { t0: cur.t0, t1, ids: cur.ids, review: true, rq: cur.res.rquiz || null, rp: cur.res.rprac || null, rc: cur.res.rcards || null, rd: cur.res.rdraw || null, cleared };
     g.log.push(entry); g.cur = null;
     GP.revOnly = []; GP.forceReview = false; saveG(); // the parent's choices are for one review
     touch();
@@ -1888,7 +1959,7 @@
       <p class="big">🌟 Review finished!</p>
       ${gOdin()}
       <p>That's everything for today. <strong>Stop here</strong>.</p>
-      <ul class="gres">${line('Weak flashcards known', entry.rc)}${line('Weak questions right', entry.rq)}${line('Weak skills right first time', entry.rp)}</ul>
+      <ul class="gres">${line('Weak flashcards known', entry.rc)}${line('Picture labels right', entry.rd)}${line('Weak questions right', entry.rq)}${line('Weak skills right first time', entry.rp)}</ul>
       <p>${cleared ? `🎉 <strong>${cleared}</strong> weak area${cleared > 1 ? 's' : ''} cleared today!` : 'Anything you got right today is one step closer to being cleared.'}${left ? ` Still to clear: ${left}.` : ' Nothing left to clear!'}</p>
       ${gNextLine(nxt)}
       <a class="btn primary wide" href="#/part/${G.part}">Back to topics</a></div></main>`;
@@ -1920,7 +1991,7 @@
     const lv = id => { const st = stats(BY[id]), l = level(st); return `<span class="lvl lvl-${l.k}">${l.t}</span>`; };
     app.innerHTML = top + `<main class="pane">
       <section class="note"><h2>How it works</h2>
-        <p>Topics are done in this order, one per session. Tick <strong>Combine with next</strong> on a topic your child is strong in to do it together with the next topic in a single session – each part is then half as long (notes${G.half.cards ? `, ${G.half.cards} flashcards` : ''}, a shorter quiz${G.half.prac ? `, ${G.half.prac} practice` : ''} and ${G.half.exam} exam questions per topic). Tick <strong>Skip</strong> to leave a topic out. Changes count from the next session${g.cur ? ' (the session already started keeps its topics)' : ''}.</p>
+        <p>Topics are done in this order, one per session. Tick <strong>Combine with next</strong> on a topic your child is strong in to do it together with the next topic in a single session – each part is then half as long (notes${G.half.cards ? `, ${G.half.cards} flashcards` : ''}${G.half.draw ? `, ${G.half.draw} picture to draw` : ''}, a shorter quiz${G.half.prac ? `, ${G.half.prac} practice` : ''} and ${G.half.exam} exam questions per topic). Tick <strong>Skip</strong> to leave a topic out. Changes count from the next session${g.cur ? ' (the session already started keeps its topics)' : ''}.</p>
         <label class="lbl" for="gstartsel">Next session starts at</label>
         <select id="gstartsel" data-gstart="1">${GORDER.map((id, i) => `<option value="${i}" ${i === g.pos ? 'selected' : ''}>${i + 1}. ${esc(tname(id))}</option>`).join('')}${g.pos >= GORDER.length ? '<option selected>All done</option>' : ''}</select></section>
       <h2 class="grp">Topics</h2>
@@ -1928,7 +1999,7 @@
         <div class="gchk"><label><input type="checkbox" data-gjoin="${esc(id)}" ${GP.join.includes(id) ? 'checked' : ''} ${i === GORDER.length - 1 ? 'disabled' : ''}> Combine with next</label>
         <label><input type="checkbox" data-gskip="${esc(id)}" ${GP.skip.includes(id) ? 'checked' : ''}> Skip</label></div></div>`).join('')}</div>
       <section class="note"><h2>Review sessions</h2>
-        <p>A review session goes back over the ${[G.full.cards && 'flashcards', 'quiz questions', SECTIONS.some(x => x.practice && x.practice.length) && 'practice skills'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} your child got wrong in earlier sessions (${[G.full.cards && 'up to 12 flashcards', 'up to 12 questions', SECTIONS.some(x => x.practice && x.practice.length) && 'up to 6 skills'].filter(Boolean).join(', ')}). Each one is cleared when it has been answered right on two different days.</p>
+        <p>A review session goes back over the ${[G.full.cards && 'flashcards', G.full.draw && 'pictures', 'quiz questions', SECTIONS.some(x => x.practice && x.practice.length) && 'practice skills'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} your child got wrong in earlier sessions (${[G.full.cards && 'up to 12 flashcards', G.full.draw && 'up to 2 pictures', 'up to 12 questions', SECTIONS.some(x => x.practice && x.practice.length) && 'up to 6 skills'].filter(Boolean).join(', ')}). Each one is cleared when it has been answered right on two different days.</p>
         <label class="lbl" for="geverysel">How often</label>
         <select id="geverysel" data-gevery="1">${[[0, 'Off – no review sessions'], [2, 'Every 2nd session'], [3, 'Every 3rd session'], [4, 'Every 4th session'], [5, 'Every 5th session'], [6, 'Every 6th session']].map(([v, l]) => `<option value="${v}" ${+GP.every === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
         ${(() => { const W = weakOpen(), tops = [...new Set(W.map(([, w]) => w.s))].sort(gOrd);
@@ -1945,20 +2016,20 @@
     const g = GD(), log = g.log.slice().reverse().slice(0, 40), next = gUpcoming();
     const fr = v => v ? `${v[0]}/${v[1]}` : '–';
     const HASP = SECTIONS.some(x => x.practice && x.practice.length), HASC = !!G.full.cards;
-    const cols = [['Quiz', 'quiz']].concat(HASC ? [['Flashcards', 'cards']] : [], HASP ? [['Practice', 'prac']] : [], [['Exam', 'exam']]);
-    const per = (e, k) => e.test && k !== 'exam' ? fr((e.mix || {})[k]) : e.review ? (k === 'quiz' ? fr(e.rq) : k === 'prac' ? fr(e.rp) : k === 'cards' ? fr(e.rc) : '–') : e.ids.map(id => fr((e.by[id] || {})[k])).join(' · ');
+    const cols = [['Quiz', 'quiz']].concat(HASC ? [['Flashcards', 'cards']] : [], G.full.draw ? [['Drawing', 'draw']] : [], HASP ? [['Practice', 'prac']] : [], [['Exam', 'exam']]);
+    const per = (e, k) => e.test && k !== 'exam' ? fr((e.mix || {})[k]) : e.review ? (k === 'quiz' ? fr(e.rq) : k === 'prac' ? fr(e.rp) : k === 'cards' ? fr(e.rc) : k === 'draw' ? fr(e.rd) : '–') : e.ids.map(id => fr((e.by[id] || {})[k])).join(' · ');
     const mins = e => { const m = Math.round((e.t1 - e.t0) / 60000); return m > 180 ? 'Over 2 visits' : m + ' min'; };
     return `<section class="note"><h2>Guided sessions</h2>
       <p>${g.cur ? `<strong>In progress:</strong> ${g.cur.ids.map(id => esc(tname(id))).join(' + ')} (step ${g.cur.i + 1} of ${g.cur.steps.length})` : next ? `<strong>Next session:</strong> ${next.test ? '📝 test revision on ' + next.ids.map(id => esc(tname(id))).join(', ') : next.review ? '🔁 review of weak areas in ' + next.ids.map(id => esc(tname(id))).join(', ') : next.ids.map(id => esc(tname(id))).join(' + ')}` : 'Every topic has been done.'}</p>
       ${log.length ? `<div class="tablewrap"><table class="glog"><thead><tr><th>Date</th><th>Topics</th><th>Time</th><th>Warm-up</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
         ${log.map(e => `<tr><th scope="row">${new Date(e.t0).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</th><td>${e.test ? '📝 <strong>Test revision:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') : e.review ? '🔁 <strong>Review:</strong> ' + e.ids.map(id => esc(tname(id))).join(', ') + (e.cleared ? ` <small>(${e.cleared} cleared)</small>` : '') : e.ids.map(id => esc(tname(id))).join(' + ') + (e.ids.length > 1 ? ' <small>(combined)</small>' : '')}</td><td>${mins(e)}</td><td>${fr(e.warm)}</td>${cols.map(c => `<td>${per(e, c[1])}</td>`).join('')}</tr>`).join('')}
-        </tbody></table></div><p class="small">Quiz shows the number right${HASC ? ', Flashcards the number known first time' : ''}${HASP ? ', Practice the number right first time' : ''}. Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic; test revision sessions show one mixed score, and exam marks per topic.</p>` : '<p>No sessions finished yet.</p>'}
+        </tbody></table></div><p class="small">Quiz shows the number right${HASC ? ', Flashcards the number known first time' : ''}${G.full.draw ? ', Drawing the labels remembered (ticked by your child)' : ''}${HASP ? ', Practice the number right first time' : ''}. Exam shows the marks saved against the mark schemes. Combined sessions show one score per topic; test revision sessions show one mixed score, and exam marks per topic.</p>` : '<p>No sessions finished yet.</p>'}
       <a class="btn" href="#/plan">🔒 Plan sessions (parent)</a></section>` + gWeakHTML();
   }
   /* the weak areas, by topic, for the Progress page */
   function gWeakHTML() {
     const all = Object.values(WK()).filter(w => weakItem(w));
-    if (!all.length) return `<section class="note"><h2>Weak areas</h2><p>None yet. Quiz questions answered wrongly${G.full.cards ? ', flashcards not known first time' : ''}${SECTIONS.some(x => x.practice && x.practice.length) ? ' and practice skills not right first time' : ''} in guided sessions will show here.</p></section>`;
+    if (!all.length) return `<section class="note"><h2>Weak areas</h2><p>None yet. Quiz questions answered wrongly${G.full.cards ? ', flashcards not known first time' : ''}${G.full.draw ? ', pictures with a label missed' : ''}${SECTIONS.some(x => x.practice && x.practice.length) ? ' and practice skills not right first time' : ''} in guided sessions will show here.</p></section>`;
     const tops = [...new Set(all.map(w => w.s))].sort(gOrd);
     return `<section class="note"><h2>Weak areas</h2>
       <p class="small">From the guided sessions. Each one is cleared when it has been answered right on two different days. Review sessions practise them${+GP.every ? ` every ${GP.every}${['th', 'st', 'nd', 'rd'][GP.every] || 'th'} session` : ' (review sessions are turned off on the Plan page)'}.</p>
@@ -2005,9 +2076,25 @@
       const g = GD(), next = gUpcoming(); if (!next) return;
       const prev = g.log.length ? g.log[g.log.length - 1].ids : [];
       g.cur = next.test ? { test: true, ids: next.ids, end: g.pos, steps: gTestSteps(next), i: 0, t0: now(), res: {} }
-        : next.review ? { review: true, ids: next.ids, rq: next.rq, rp: next.rp, rc: next.rc || [], end: g.pos, steps: gReviewSteps(next), i: 0, t0: now(), res: {} }
+        : next.review ? { review: true, ids: next.ids, rq: next.rq, rp: next.rp, rc: next.rc || [], rd: next.rd || [], end: g.pos, steps: gReviewSteps(next), i: 0, t0: now(), res: {} }
         : { ids: next.ids, end: next.end, steps: gStepsFor(next.ids, prev), i: 0, t0: now(), res: {} };
       save(); viewToday(); window.scrollTo(0, 0);
+    },
+    dwPh(el) { Speech.stop(); GD().cur.dw.ph = el.dataset.ph; save(); drawDw(); window.scrollTo(0, 0); },
+    dwLab(el) {
+      const h = GD().cur.dw.have, j = +el.dataset.j, at = h.indexOf(j);
+      if (at < 0) h.push(j); else h.splice(at, 1);
+      el.setAttribute('aria-pressed', at < 0); DW.warned = false; document.getElementById('dwmsg').textContent = ''; save();
+    },
+    dwDone() {
+      const d = GD().cur.dw, id = DW.pic[0], p = drawOf(DW.pic), got = d.have.length, max = p.labels.length;
+      if (!got && !DW.warned) { DW.warned = true; document.getElementById('dwmsg').textContent = 'Tap the labels you got right first. If you got none, tap the button again to carry on.'; return; }
+      DW.warned = false; Speech.stop();
+      const all = P.draw = P.draw || {}, key = id + '|' + p.t;
+      all[key] = { n: ((all[key] || {}).n || 0) + 1, t: now(), got, max };
+      gWeakMark('d', id, p.t, got === max);
+      Object.assign(d, { i: d.i + 1, ph: 'look', have: [], got: d.got + got, max: d.max + max });
+      touch(BY[id]); drawDw(); window.scrollTo(0, 0);
     },
     gNext() {
       const cur = GD().cur; if (!cur) return route();
@@ -2017,6 +2104,7 @@
         const m = document.getElementById('gmsg'); if (m) { m.textContent = 'Don\'t forget to open each mark scheme and tap Save my mark. Tap Next again to carry on anyway.'; m.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
         return;
       }
+      delete cur.dw;
       cur.i = Math.min(cur.i + 1, cur.steps.length - 1); save(); viewToday(); window.scrollTo(0, 0);
     },
     tAll(el) {

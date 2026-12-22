@@ -23,8 +23,8 @@ window.SUBJECT = {
   guided: {
     part: 'ks3',
     order: ['k-speed', 'k-forces', 'k-pressure', 'k-energy', 'k-heating', 'k-sound', 'k-light', 'k-circuits', 'k-magnets', 'k-matter', 'k-space'],
-    full: { warm: 4, cards: 9, quiz: 12, prac: 6, exam: 3 },
-    half: { cards: 5, quiz: 4, prac: 3, exam: 2 }
+    full: { warm: 4, cards: 9, draw: 1, quiz: 12, prac: 6, exam: 3 },
+    half: { cards: 5, draw: 1, quiz: 4, prac: 3, exam: 2 }
   },
   diagrams: {},
 

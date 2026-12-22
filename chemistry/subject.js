@@ -22,8 +22,8 @@ window.SUBJECT = {
   guided: {
     part: 'ks3',
     order: ['particles', 'atoms', 'separating', 'reactions', 'acids', 'metals', 'energy', 'periodic', 'materials', 'earth'],
-    full: { warm: 4, cards: 14, quiz: 12, exam: 3 },
-    half: { cards: 7, quiz: 6, exam: 2 }
+    full: { warm: 4, cards: 14, draw: 2, quiz: 12, exam: 3 },
+    half: { cards: 7, draw: 1, quiz: 6, exam: 2 }
   },
   diagrams: {}
 };

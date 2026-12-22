@@ -22,8 +22,8 @@ window.SUBJECT = {
   guided: {
     part: 'ks3',
     order: ['cells', 'skeleton', 'digestion', 'breathing', 'respiration', 'drugs', 'reproduction', 'photosynthesis', 'ecosystems', 'inheritance'],
-    full: { warm: 4, cards: 12, quiz: 12, exam: 3 },
-    half: { cards: 6, quiz: 6, exam: 2 }
+    full: { warm: 4, cards: 12, draw: 2, quiz: 12, exam: 3 },
+    half: { cards: 6, draw: 1, quiz: 6, exam: 2 }
   },
   diagrams: {}
 };

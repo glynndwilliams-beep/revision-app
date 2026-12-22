@@ -445,6 +445,12 @@ sup { font-size: .7em; line-height: 0; }
 .gnotes[open] > summary { border-bottom: 1px solid var(--line, #ddd); }
 .gnotes .note { margin: .6em; }
 
+/* draw and label */
+.dw-labs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 12px; margin: .6em 0; }
+.dw-labs .opt { margin: 0; }
+.dw-help { margin: 1em 0; }
+.dw-words { padding: .8em 1em; }
+
 /* make notes (on paper) */
 .mk-lays { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 10px 0 16px; }
 .mk-lay { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 10px; border: 2px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); font: inherit; line-height: 1.35; cursor: pointer; touch-action: manipulation; }
