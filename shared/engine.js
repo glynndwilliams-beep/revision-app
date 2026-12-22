@@ -391,7 +391,7 @@
   function mkSteps(s, lv) {
     const st = [['big']];
     s.make.forEach((p, i) => { if (lv === 3) st.push(['own', i]); else st.push(['pick', i], ['write', i]); });
-    return st.concat([['pic'], ['trap'], ['check'], ['recall'], ['done']]);
+    return st.concat((s.draw || []).length ? [['pic']] : [], [['trap'], ['check'], ['recall'], ['done']]);
   }
   const mkFacts = p => p.keep.map(k => ({ t: k[0], why: k[1], key: true })).concat(p.skip.map(k => ({ t: k[0], why: k[1], key: false })));
   const mkWords = p => `<p class="mk-words">${p.words.map(w => `<span class="mk-word">${esc(w)}</span>`).join('')}</p>`;
@@ -475,11 +475,9 @@
         <h2 class="grp">2. Write what matters</h2>
         <section class="note">${head(p.h, ask + ' ' + where)}<p>${fmt(ask)}</p><p>${fmt(where)}</p>
         ${mkReveal('I\'m stuck. Give me a start', mkStarters(p) + '<p><strong>Words you can copy:</strong></p>' + mkWords(p))}</section>${next('I\'ve written it →')}`;
-    } else if (k === 'pic') {
-      const where = cur.lay === 'map' ? 'Draw it in a space next to a branch.' : cur.lay === 'qa' ? 'Draw it at the bottom of your page.' : 'Draw it in a space on your page.', n = s.notes[info.draw[0]];
-      body = `<section class="note">${head('Add one picture', info.draw[1] + ' ' + where + ' It only takes a minute. It does not need to be neat.')}
-        <p>${fmt(info.draw[1])} ${where}</p><p>It only takes a minute. It doesn't need to be neat.</p>
-        <figure class="diagram">${diagram(n.diagram)}</figure></section>${next('I\'ve drawn it →')}`;
+    } else if (k === 'pic') { // the topic's draw-and-label pictures (see "Draw and label"), on the back of his page
+      const n = (s.draw || []).length;
+      body = `<h2 class="grp">Add ${n > 1 ? n + ' pictures' : 'a picture'} on the back of your page</h2><div id="mkdraw"></div>`;
     } else if (k === 'trap') {
       const how = 'Use your coloured pen. Draw a box and write “Don\'t get caught out” in it. This is a mistake lots of people make.';
       body = `<section class="note">${head('Don\'t get caught out', how + ' Finish this line: ' + info.trap[1].replace(/…/g, 'something'))}
@@ -496,7 +494,7 @@
         const miss = j => (cur.have[j] === 0 || (cur.star || []).includes(j)) ? 0 : 1;
         cur.rq = shuffle(s.make.map((q, j) => j)).sort((a, b) => miss(a) - miss(b)).slice(0, 3); cur.ri = 0; cur.rr = [];
       }
-      const q = s.make[cur.rq[cur.ri]], how = 'Turn your page over so you can\'t see it. Say your answer out loud.';
+      const q = s.make[cur.rq[cur.ri]], how = 'Cover your page, front and back, so you can\'t see it. Say your answer out loud.';
       body = `<div class="count"><span>Memory check: ${cur.ri + 1} of ${cur.rq.length}</span></div>
         <div class="intro"><p>${how}</p>${sayBtn(how)}</div>
         <div class="qcard"><p class="qq">${fmt(q.ask)}</p>${sayBtn(q.ask)}</div>
@@ -509,6 +507,10 @@
     MKS.pane.innerHTML = `${cur.again ? '' : `<div class="count"><span>Step ${cur.i + 1} of ${total}</span><span class="from">${p ? esc(p.h) : ''}</span></div>
       <div class="progress" aria-hidden="true"><span style="width:${cur.i / total * 100}%"></span></div>`}${body}
       <p class="center">${cur.i ? '<button class="linkbtn" data-act="mkBack">Go back a step</button>' : ''}<button class="linkbtn" data-act="mkQuit">${cur.again ? 'Stop the memory check' : 'Start this page again'}</button></p>`;
+    if (k === 'pic') {
+      DW = { pane: document.getElementById('mkdraw'), box: cur, st: { pics: s.draw.map(x => [s.id, x.t]) }, where: 'Use the **back** of your page. Fill about half of it.', done: () => next('Next step →') };
+      drawDw();
+    }
     save();
   }
   function mkGo(d) { const c = MK().cur[MKS.s.id]; c.i += d; Speech.stop(); touch(MKS.s); drawMake(); window.scrollTo(0, 0); }
@@ -534,7 +536,7 @@
     touch(s);
     MKS.pane.innerHTML = `<div class="done"><p class="big">${cur.again ? '🧠 Memory check done!' : '🌟 You made your own notes!'}</p>
       ${cur.again ? '' : gOdin()}
-      <p>You remembered <strong>${knew} out of ${cur.rq.length}</strong>.</p>
+      <p>You remembered <strong>${knew} out of ${cur.rq.length}</strong>${cur.dw && cur.dw.max ? ` answers, and <strong>${cur.dw.got} out of ${cur.dw.max}</strong> picture labels` : ''}.</p>
       ${star.length ? `<p>Put a ⭐ on your page next to: <strong>${star.map(j => esc(s.make[j].h)).join(', ')}</strong>. Look at ${star.length > 1 ? 'those' : 'that'} first next time.</p>` : ''}
       ${move ? `<p>${move}</p>` : ''}
       <p>${cur.again ? 'Test yourself again in a few days.' : 'Keep your page somewhere safe. Come back <strong>tomorrow</strong> and test yourself from it.'}</p>
@@ -1699,7 +1701,8 @@
      G.full.draw / G.half.draw say how many pictures each topic gets. For each one: look at it → hide it and draw it on paper from memory → tick
      the labels he got. The help picture is made from the same diagram, with each label swapped for a number.
      A label is the words exactly as they are in the diagram (a list when they are split over two lines). off = other words to hide, as they give answers away.
-     P.draw[topic|title] = { n: times done, t, got, max }; a picture with a label missed is a weak area. */
+     P.draw[topic|title] = { n: times done, t, got, max }; in a guided session, a picture with a label missed is a weak area.
+     The Make notes tab uses the same pictures. DW.box is where the place is saved: the guided session, or the page of notes being made. */
   let DW = null;
   const drawOf = pic => ((BY[pic[0]] || {}).draw || []).find(p => p.t === pic[1]);
   const labName = l => [].concat(l).join(' ');
@@ -1723,7 +1726,7 @@
   }
   function drawDw() {
     SAY.length = SAYBASE;
-    const cur = GD().cur, st = DW.st, pics = st.pics.filter(drawOf), d = cur.dw = cur.dw || { i: 0, ph: 'look', have: [], got: 0, max: 0 };
+    const box = DW.box, where = DW.where || 'Make it **big**, about half a page.', pics = DW.st.pics.filter(drawOf), d = box.dw = box.dw || { i: 0, ph: 'look', have: [], got: 0, max: 0 };
     if (d.i >= pics.length) { DW.pane.innerHTML = `<div class="done"><p class="big">✏️ Drawing done!</p><p>You remembered <strong>${d.got} out of ${d.max}</strong> labels.</p></div>` + DW.done(d.got, d.max); return; }
     DW.pic = pics[d.i]; const p = drawOf(DW.pic), n = p.labels.length;
     const head = (h, say) => `<div class="note-h"><h2>${h}</h2>${sayBtn(say)}</div>`;
@@ -1734,8 +1737,8 @@
       + `<p>Look carefully. Read each label out loud. There are <strong>${n} labels</strong> to remember:</p>
         <div class="mk-words">${p.labels.map(l => `<span class="mk-word">${esc(labName(l))}</span>`).join('')}</div>${fig(diagram(p.d))}
         <button class="btn primary wide" data-act="dwPh" data-ph="draw">Hide it – I'm ready to draw →</button>`;
-    else if (d.ph === 'draw') body = head('✏️ Draw: ' + esc(p.t), `${p.how} Make it big, about half a page. Then add ${n} labels, with straight lines.`)
-      + `<p>${fmt(p.how)}</p><p>Make it <strong>big</strong>, about half a page. Then add <strong>${n} labels</strong>, with straight lines.</p>
+    else if (d.ph === 'draw') body = head('✏️ Draw: ' + esc(p.t), `${p.how} ${where} Then add ${n} labels, with straight lines.`)
+      + `<p>${fmt(p.how)}</p><p>${fmt(where)} Then add <strong>${n} labels</strong>, with straight lines.</p>
         <div class="dw-help"><p class="small">Stuck? That's fine – use some help:</p>
         <details class="gnotes"><summary>Show the picture without its labels</summary>${fig(drawBlank(p))}</details>
         <details class="gnotes"><summary>Show the words to copy</summary><div class="mk-words dw-words">${p.labels.map(labName).sort((a, b) => a.localeCompare(b)).map(l => `<span class="mk-word">${esc(l)}</span>`).join('')}</div></details></div>
@@ -1838,7 +1841,7 @@
       return drawCard();
     }
     if (/draw$/.test(st.k)) {
-      DW = { pane: gp, st, done: (sc, n) => {
+      DW = { pane: gp, box: cur, st, gw: true, done: (sc, n) => {
         if (st.k === 'rdraw') cur.res.rdraw = [sc, n];
         else if (st.k === 'tdraw') (cur.res.mix = cur.res.mix || {}).draw = [sc, n];
         else (cur.res[st.id] = cur.res[st.id] || {}).draw = [sc, n];
@@ -2080,19 +2083,19 @@
         : { ids: next.ids, end: next.end, steps: gStepsFor(next.ids, prev), i: 0, t0: now(), res: {} };
       save(); viewToday(); window.scrollTo(0, 0);
     },
-    dwPh(el) { Speech.stop(); GD().cur.dw.ph = el.dataset.ph; save(); drawDw(); window.scrollTo(0, 0); },
+    dwPh(el) { Speech.stop(); DW.box.dw.ph = el.dataset.ph; save(); drawDw(); window.scrollTo(0, 0); },
     dwLab(el) {
-      const h = GD().cur.dw.have, j = +el.dataset.j, at = h.indexOf(j);
+      const h = DW.box.dw.have, j = +el.dataset.j, at = h.indexOf(j);
       if (at < 0) h.push(j); else h.splice(at, 1);
       el.setAttribute('aria-pressed', at < 0); DW.warned = false; document.getElementById('dwmsg').textContent = ''; save();
     },
     dwDone() {
-      const d = GD().cur.dw, id = DW.pic[0], p = drawOf(DW.pic), got = d.have.length, max = p.labels.length;
+      const d = DW.box.dw, id = DW.pic[0], p = drawOf(DW.pic), got = d.have.length, max = p.labels.length;
       if (!got && !DW.warned) { DW.warned = true; document.getElementById('dwmsg').textContent = 'Tap the labels you got right first. If you got none, tap the button again to carry on.'; return; }
       DW.warned = false; Speech.stop();
       const all = P.draw = P.draw || {}, key = id + '|' + p.t;
       all[key] = { n: ((all[key] || {}).n || 0) + 1, t: now(), got, max };
-      gWeakMark('d', id, p.t, got === max);
+      if (DW.gw) gWeakMark('d', id, p.t, got === max);
       Object.assign(d, { i: d.i + 1, ph: 'look', have: [], got: d.got + got, max: d.max + max });
       touch(BY[id]); drawDw(); window.scrollTo(0, 0);
     },

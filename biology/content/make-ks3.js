@@ -1,7 +1,6 @@
 /* Biology – Year 9 (KS3): the "Make notes" tab, where he makes his own page of notes on paper (see "make notes" in shared/engine.js).
    make(topic id, {
      big    [the big idea of the topic, sentence starter]
-     draw   index of the note whose diagram is worth copying, then a short instruction
      trap   [a common mistake to avoid, sentence starter]
      parts  the sections of the page, in order:
        n      which notes to read first (indexes into the topic's notes)
@@ -11,13 +10,13 @@
        skip   true facts that can be left out: [fact, why it is extra]
        words  key words to copy, so spelling never gets in the way
    })
+   The pictures he adds to his page are the topic's draw-and-label pictures, in draw-ks3.js.
    Every fact, kept or skipped, must be true. A part should have 1 to 3 facts to keep and 4 facts in all. */
 (function (secs) {
-const make = (id, m) => { const s = secs.find(x => x.id === id); if (s) { s.make = m.parts; s.makeInfo = { big: m.big, draw: m.draw, trap: m.trap }; } };
+const make = (id, m) => { const s = secs.find(x => x.id === id); if (s) { s.make = m.parts; s.makeInfo = { big: m.big, trap: m.trap }; } };
 
 make('cells', {
   big: ['All living things are made of cells.', 'All living things are made of …'],
-  draw: [0, 'Draw the **plant cell**. Label the nucleus, cell wall, chloroplast and vacuole.'],
   trap: ['Not all plant cells have chloroplasts. Root cells don\'t, because they get no light.', 'Not all plant cells have …'],
   parts: [
     { n: [1], h: 'Animal cell parts', ask: 'What do the nucleus, cell membrane and mitochondria do?',
@@ -54,7 +53,6 @@ make('cells', {
 
 make('skeleton', {
   big: ['Bones, joints and muscles work together to hold us up and let us move.', 'Bones, joints and muscles work together to …'],
-  draw: [2, 'Draw the **arm**. Label the biceps and triceps, and write which one contracts.'],
   trap: ['Muscles can only pull. They cannot push.', 'Muscles can only … They cannot …'],
   parts: [
     { n: [0], h: 'Jobs of the skeleton', ask: 'What are the four jobs of the skeleton?',
@@ -91,7 +89,6 @@ make('skeleton', {
 
 make('digestion', {
   big: ['Digestion breaks large, insoluble food molecules into small, soluble ones.', 'Digestion breaks large, … food molecules into …'],
-  draw: [4, 'Copy the **enzyme** picture, small and simple.'],
   trap: ['Bile is not an enzyme. It breaks fat into tiny droplets so that lipase works faster.', 'Bile is not an … It breaks fat into …'],
   parts: [
     { n: [0], h: 'Nutrients', ask: 'What do we need carbohydrates, proteins, lipids and fibre for?',
@@ -128,7 +125,6 @@ make('digestion', {
 
 make('breathing', {
   big: ['Breathing brings in oxygen and takes away carbon dioxide.', 'Breathing brings in … and takes away …'],
-  draw: [1, 'Draw one **alveolus** and a capillary. Add two arrows: oxygen in, carbon dioxide out.'],
   trap: ['The diaphragm goes flat when you breathe IN, not when you breathe out.', 'The diaphragm goes flat when you …'],
   parts: [
     { n: [0], h: 'Path of air', ask: 'What does air pass through on its way to the alveoli?',
@@ -165,7 +161,6 @@ make('breathing', {
 
 make('respiration', {
   big: ['Respiration releases energy from glucose in every living cell.', 'Respiration releases … from … in every …'],
-  draw: [2, 'Copy the **muscle** picture, small and simple.'],
   trap: ['Respiration is not breathing. Respiration is a reaction in cells. Breathing moves air.', 'Respiration is not … Respiration is …'],
   parts: [
     { n: [0], h: 'What it is', ask: 'What is respiration, and what is the energy used for?',
@@ -202,7 +197,6 @@ make('respiration', {
 
 make('drugs', {
   big: ['A drug is a chemical that changes the way the body works.', 'A drug is a chemical that …'],
-  draw: [1, 'Copy the **types of drug** picture, small and simple.'],
   trap: ['Alcohol is a depressant, not a stimulant. It slows the nervous system down.', 'Alcohol is a …, not a … It slows …'],
   parts: [
     { n: [0], h: 'Two kinds of drug', ask: 'What is the difference between medicinal and recreational drugs?',
@@ -239,7 +233,6 @@ make('drugs', {
 
 make('reproduction', {
   big: ['A new life starts at fertilisation, when the nuclei of two sex cells join.', 'A new life starts at …, when the nuclei of …'],
-  draw: [3, 'Draw the **flower**. Label the anther, stigma and ovary.'],
   trap: ['Pollination is not fertilisation. Pollination comes first: pollen lands on the stigma.', 'Pollination is not … Pollination comes first: …'],
   parts: [
     { n: [0], h: 'Human organs', ask: 'What do the testes, ovaries, oviduct and uterus do?',
@@ -282,7 +275,6 @@ make('reproduction', {
 
 make('photosynthesis', {
   big: ['Plants make their own food (glucose) using light.', 'Plants make their own … using …'],
-  draw: [1, 'Copy the **leaf** picture, small and simple. Label where gases go in and out.'],
   trap: ['Plants respire all the time, day and night. Photosynthesis only happens in the light.', 'Plants respire … Photosynthesis only happens …'],
   parts: [
     { n: [0], h: 'The equation', ask: 'What is the word equation for photosynthesis, and where does it happen?',
@@ -319,7 +311,6 @@ make('photosynthesis', {
 
 make('ecosystems', {
   big: ['Living things in an ecosystem depend on each other.', 'Living things in an ecosystem …'],
-  draw: [2, 'Draw a small **food web** with four living things. Check which way the arrows point.'],
   trap: ['Arrows in a food chain point to the animal that eats, because they show where energy goes.', 'Arrows in a food chain point to …, because …'],
   parts: [
     { n: [0], h: 'Key words', ask: 'What do habitat, population, community and ecosystem mean?',
@@ -356,7 +347,6 @@ make('ecosystems', {
 
 make('inheritance', {
   big: ['Genes pass from parents to children, and species change slowly over time.', 'Genes pass from …, and species …'],
-  draw: [0, 'Copy the **zoom** picture: cell, chromosome, DNA, gene. Biggest to smallest.'],
   trap: ['One animal does not evolve. A whole species changes over many generations.', 'One animal does not … A whole …'],
   parts: [
     { n: [0], h: 'DNA and genes', ask: 'What is a gene? How many chromosomes do humans have?',
