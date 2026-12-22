@@ -419,7 +419,8 @@
     const intro = d ? 'You have already made a page for this topic. Get it out, and use it to test yourself.' : 'You are going to make your own page of notes, on paper. This will show you what is important and what you can leave out.';
     MKS.pane.innerHTML = `<div class="intro"><p>${intro}</p>${sayBtn(intro)}</div>
       ${d ? `<section class="note"><h2>Your page</h2><p>Made: <strong>${ago(d.t)}</strong>${d.rt ? ` · Last tested: <strong>${ago(d.rt)}</strong>` : ''}</p>
-        <button class="btn primary wide" data-act="mkTest">🧠 Test myself from my page</button></section>` : ''}
+        <button class="btn primary wide" data-act="mkTest">🧠 Test myself from my page</button>
+        <details class="gnotes"><summary>See an example page</summary>${mkExample(s, d.lay)}</details></section>` : ''}
       <section class="note"><div class="note-h"><h2>What is worth writing down?</h2>${sayBtn('What is worth writing down? Ask three questions about each fact. ' + tests.map(plain).join(' ') + ' If the answer is yes, it is a key fact.')}</div>
         <p>Ask three questions about each fact:</p><ol class="mk-tests">${tests.map(t => `<li>${fmt(t)}</li>`).join('')}</ol>
         <p>Examples and extra details can usually be left out.</p></section>
@@ -515,6 +516,50 @@
   }
   function mkGo(d) { const c = MK().cur[MKS.s.id]; c.i += d; Speech.stop(); touch(MKS.s); drawMake(); window.scrollTo(0, 0); }
 
+  /* An example of the finished page, in the style he chose: the same title, big idea, key facts and mistake box he was asked to write, with
+     the pictures on the back. */
+  function mkExample(s, lay) {
+    const info = s.makeInfo, how = 'Here is an example. Yours does not have to look the same. Is there anything you want to add to your page?';
+    const facts = p => `<ul>${p.keep.map(k => `<li>${fmt(k[0])}</li>`).join('')}</ul>`;
+    const top = `<h3 class="pg-t">${esc(s.title)}</h3><p class="pg-big">${fmt(info.big[0])}</p>`;
+    const trap = `<div class="pg-trap"><strong>Don't get caught out</strong><br>${fmt(info.trap[0])}</div>`;
+    const front = lay === 'map' ? `<div class="pg-scroll">${mkMap(s)}</div>${trap}`
+      : lay === 'qa' ? `${top}<div class="pg-qa">${s.make.map(p => `<div class="pg-q">${fmt(p.ask)}</div><div class="pg-a">${facts(p)}</div>`).join('')}</div>${trap}`
+      : `${top}<ol class="pg-sum">${s.make.map(p => `<li><strong class="pg-h">${esc(p.h)}</strong>${facts(p)}</li>`).join('')}</ol>${trap}`;
+    const say = `${how} ${s.title}. ${sentence(info.big[0])} ${s.make.map(p => sentence(p.h) + ' ' + mkSayLines(p)).join(' ')} Don't get caught out. ${sentence(info.trap[0])}`;
+    return `<section class="pg-wrap"><div class="note-h"><h2>What your page could look like</h2>${sayBtn(say)}</div>
+      <p>${how}</p><p class="pg-side">Front</p><div class="pg">${front}</div>
+      ${(s.draw || []).length ? `<p class="pg-side">Back</p><div class="pg">${s.draw.map(p => `<h3 class="pg-h">${esc(p.t)}</h3><figure class="diagram">${diagram(p.d)}</figure>`).join('')}</div>` : ''}</section>`;
+  }
+  /* the mind map: the title in the middle, with half of the branches down each side */
+  function mkMap(s) {
+    const cx = document.createElement('canvas').getContext('2d'), fam = getComputedStyle(document.body).fontFamily;
+    const wrap = (t, w, size, bold) => {
+      cx.font = `${bold ? 700 : 400} ${size}px ${fam}`;
+      const out = []; let l = '';
+      plain(t).split(' ').forEach(x => { const n = l ? l + ' ' + x : x; if (l && cx.measureText(n).width > w) { out.push(l); l = x; } else l = n; });
+      return out.concat(l);
+    };
+    const text = (lines, x, y, size, o) => lines.map((l, i) => `<text x="${x}" y="${y + i * (size + 5)}" font-size="${size}" ${o || ''}>${esc(l)}</text>`).join('');
+    const W = 1000, BW = 330, F = 17, half = Math.ceil(s.make.length / 2);
+    const blocks = s.make.map((p, i) => { const fs = p.keep.map(k => wrap(k[0], BW - 20, F)); return { p, i, fs, h: 44 + fs.reduce((a, f) => a + f.length * (F + 5) + 7, 0) }; });
+    const cols = [blocks.slice(0, half), blocks.slice(half)], tall = c => c.reduce((a, b) => a + b.h + 24, -24), H = Math.max(340, ...cols.map(tall)) + 40;
+    let lines = '', out = '';
+    cols.forEach((c, side) => {
+      const gap = (H - 40 - tall(c)) / (c.length + 1), x = side ? W - BW - 10 : 10; let y = 20 + gap;
+      c.forEach(b => {
+        const col = `var(--d${b.i % 4 + 1})`, ex = side ? x : x + BW, ey = y + 16;
+        lines += `<path d="M500 ${H / 2} Q${side ? 590 : 410} ${ey} ${ex} ${ey}" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+        out += `<rect x="${x}" y="${y}" width="${BW}" height="32" rx="10" class="d-card" stroke="${col}" stroke-width="3"/>` + text([b.p.h], x + 12, y + 22, 18, 'font-weight="700"');
+        let fy = y + 56;
+        b.fs.forEach(f => { out += `<circle cx="${x + 6}" cy="${fy - 6}" r="4" fill="${col}"/>` + text(f, x + 18, fy, F); fy += f.length * (F + 5) + 7; });
+        y += b.h + 24 + gap;
+      });
+    });
+    const t = wrap(s.title, 210, 21, true), g = wrap(s.makeInfo.big[0], 210, 16), ch = t.length * 26 + g.length * 21 + 8, cy = H / 2 - ch / 2;
+    return `<svg viewBox="0 0 ${W} ${H}" class="pg-map" role="img" aria-label="An example mind map for ${esc(s.title)}">${lines}<rect x="378" y="${cy - 16}" width="244" height="${ch + 32}" rx="46" class="d-card" stroke="currentColor" stroke-width="3"/>
+      ${text(t, 500, cy + 18, 21, 'font-weight="700" text-anchor="middle"')}${text(g, 500, cy + t.length * 26 + 20, 16, 'text-anchor="middle"')}${out}</svg>`;
+  }
   function mkFinish() {
     const s = MKS.s, m = MK(), cur = m.cur[s.id], knew = cur.rr.filter(Boolean).length, star = cur.rq.filter((j, x) => !cur.rr[x]);
     const old = m.done[s.id] || {};
@@ -539,8 +584,9 @@
       <p>You remembered <strong>${knew} out of ${cur.rq.length}</strong>${cur.dw && cur.dw.max ? ` answers, and <strong>${cur.dw.got} out of ${cur.dw.max}</strong> picture labels` : ''}.</p>
       ${star.length ? `<p>Put a ⭐ on your page next to: <strong>${star.map(j => esc(s.make[j].h)).join(', ')}</strong>. Look at ${star.length > 1 ? 'those' : 'that'} first next time.</p>` : ''}
       ${move ? `<p>${move}</p>` : ''}
-      <p>${cur.again ? 'Test yourself again in a few days.' : 'Keep your page somewhere safe. Come back <strong>tomorrow</strong> and test yourself from it.'}</p>
-      <a class="btn primary wide" href="#/part/${s.part}">Back to topics</a></div>`;
+      <p>${cur.again ? 'Test yourself again in a few days.' : 'Keep your page somewhere safe. Come back <strong>tomorrow</strong> and test yourself from it.'}</p></div>
+      ${cur.again ? '' : mkExample(s, cur.lay)}
+      <a class="btn primary wide" href="#/part/${s.part}">Back to topics</a>`;
   }
   // the Progress page
   function mkParentHTML() {
