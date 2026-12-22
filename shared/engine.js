@@ -492,14 +492,14 @@
           <div class="seg mk-seg"><button data-act="mkHave" data-j="${j}" data-v="1" class="${cur.have[j] === 1 ? 'on' : ''}" aria-pressed="${cur.have[j] === 1}">✓ It was there</button><button data-act="mkHave" data-j="${j}" data-v="0" class="${cur.have[j] === 0 ? 'on' : ''}" aria-pressed="${cur.have[j] === 0}">+ I've added it</button></div></section>`).join('')}
         ${next('My page is finished →')}`;
     } else if (k === 'recall') {
-      if (!cur.rq) { // three parts, starting with any he had to add
+      if (!cur.rq) { // five questions: one on each part, starting with any he had to add. Topics with fewer parts finish with the mistake box
         const miss = j => (cur.have[j] === 0 || (cur.star || []).includes(j)) ? 0 : 1;
-        cur.rq = shuffle(s.make.map((q, j) => j)).sort((a, b) => miss(a) - miss(b)).slice(0, 3); cur.ri = 0; cur.rr = [];
+        cur.rq = shuffle(s.make.map((q, j) => j)).sort((a, b) => miss(a) - miss(b)).slice(0, 5); if (cur.rq.length < 5) cur.rq.push('trap'); cur.ri = 0; cur.rr = [];
       }
-      const q = s.make[cur.rq[cur.ri]], how = 'Cover your page, front and back, so you can\'t see it. Say your answer out loud.';
+      const q = mkRecallQ(s, cur.rq[cur.ri]), how = 'Cover your page, front and back, so you can\'t see it. Say your answer out loud.';
       body = `<div class="count"><span>Memory check: ${cur.ri + 1} of ${cur.rq.length}</span></div>
         <div class="intro"><p>${how}</p>${sayBtn(how)}</div>
-        <div class="qcard"><p class="qq">${fmt(q.ask)}</p>${sayBtn(q.ask)}</div>
+        <div class="qcard"><p class="qq">${fmt(q.ask)}</p>${sayBtn(q.ask.replace(/…/g, 'something'))}</div>
         ${cur.rshow ? `<section class="note"><div class="note-h"><h2>Answer</h2>${sayBtn(mkSayLines(q))}</div>${mkLines(q)}</section>
           <p class="ask">Did you remember it?</p>
           <div class="row2"><button class="btn again" data-act="mkRec" data-v="0">Not yet</button><button class="btn good" data-act="mkRec" data-v="1">Yes, I knew it</button></div>`
@@ -515,6 +515,7 @@
     }
     save();
   }
+  const mkRecallQ = (s, j) => j === 'trap' ? { h: 'Don\'t get caught out', ask: 'Finish the line in your “Don\'t get caught out” box: ' + s.makeInfo.trap[1], keep: [s.makeInfo.trap] } : s.make[j];
   function mkGo(d) { const c = MK().cur[MKS.s.id]; c.i += d; Speech.stop(); touch(MKS.s); drawMake(); window.scrollTo(0, 0); }
 
   /* An example of the finished page, in the style he chose: the same title, big idea, key facts and mistake box he was asked to write, with
@@ -583,7 +584,7 @@
     MKS.pane.innerHTML = `<div class="done"><p class="big">${cur.again ? '🧠 Memory check done!' : '🌟 You made your own notes!'}</p>
       ${cur.again ? '' : gOdin()}
       <p>You remembered <strong>${knew} out of ${cur.rq.length}</strong>${cur.dw && cur.dw.max ? ` answers, and <strong>${cur.dw.got} out of ${cur.dw.max}</strong> picture labels` : ''}.</p>
-      ${star.length ? `<p>Put a ⭐ on your page next to: <strong>${star.map(j => esc(s.make[j].h)).join(', ')}</strong>. Look at ${star.length > 1 ? 'those' : 'that'} first next time.</p>` : ''}
+      ${star.length ? `<p>Put a ⭐ on your page next to: <strong>${star.map(j => esc(mkRecallQ(s, j).h)).join(', ')}</strong>. Look at ${star.length > 1 ? 'those' : 'that'} first next time.</p>` : ''}
       ${move ? `<p>${move}</p>` : ''}
       <p>${cur.again ? 'Test yourself again in a few days.' : 'Keep your page somewhere safe. Come back <strong>tomorrow</strong> and test yourself from it.'}</p></div>
       ${cur.again ? '' : mkExample(s, cur.lay)}
