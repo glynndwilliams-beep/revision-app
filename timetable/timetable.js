@@ -9,7 +9,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const today = () => T.key(new Date());
 
-  const COL = { biology: '46,125,79', chemistry: '123,94,167', english: '190,58,100', englang: '214,120,40', german: '150,120,0', history: '140,84,50', latin: '95,105,120', maths: '30,100,190', physics: '20,140,150' };
+  const COL = { biology: '46,125,79', chemistry: '123,94,167', english: '190,58,100', englang: '214,120,40', geography: '70,125,200', german: '150,120,0', history: '140,84,50', latin: '95,105,120', maths: '30,100,190', physics: '20,140,150' };
 
   /* ---------- topics ---------- */
   const SUB = {};

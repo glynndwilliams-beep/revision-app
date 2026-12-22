@@ -154,6 +154,25 @@ window.TOPICS = [
       ["g-spag", "Accuracy: spelling, punctuation and grammar", "✔️", 5, 0],
     ] },
   ] },
+  { id: "geography", title: "Geography", icon: "🌍", parts: [
+    { id: "ks3", title: "Year 9", topics: [
+      ["mapskills", "Map skills and fieldwork", "🗺️", 5, 1],
+      ["world", "World places: Africa and Asia", "🌍", 5, 1],
+      ["tectonics", "Earthquakes and volcanoes", "🌋", 5, 1],
+      ["rocks", "Rocks, weathering and soil", "🪨", 5, 1],
+      ["rivers", "Rivers and flooding", "🏞️", 5, 1],
+      ["coasts", "Coasts", "🌊", 5, 1],
+      ["glaciers", "Glaciers", "🏔️", 5, 1],
+      ["weather", "Weather and climate", "🌦️", 5, 1],
+      ["climate", "Climate change", "🌡️", 5, 1],
+      ["biomes", "Ecosystems: rainforests and deserts", "🌴", 5, 1],
+      ["population", "Population and migration", "👨‍👩‍👧‍👦", 5, 1],
+      ["cities", "Settlements and cities", "🏙️", 5, 1],
+      ["development", "Development", "📈", 5, 1],
+      ["economy", "Jobs, industry and globalisation", "🏭", 5, 1],
+      ["resources", "Energy, food and water", "💧", 5, 1],
+    ] },
+  ] },
   { id: "german", title: "German", icon: "🇩🇪", parts: [
     { id: "ks3", title: "Year 9", topics: [
       ["k-me", "Ich und meine Familie – me and my family", "👋", 4, 0],
